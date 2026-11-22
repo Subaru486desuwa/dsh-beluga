@@ -1,4 +1,5 @@
 import { createSnapshotStore } from '@deepseek-ai/dsh-client-store'
+import { randomUUID } from '@deepseek-ai/dsh-util-crypto'
 import type { AppsChange, AppsView, PersonalChatOperations, UploadLimits, ConversationSummary, ConversationDetail, ConversationId, BranchId, ArchiveSelection, ImportPreview, ImportBatch, ImportBatchId, MemoryState, MemorySummaryView, Memory, MemorySource, MemoryCandidate, PersonalProfile, ChatUpdate, ChatAttachment } from '../shared/types.ts'
 import { routeKey, sameRoute, type ModelChoice, type ModelRef } from '../shared/models.ts'
 import type { PersonalChatKey } from './locales.ts'
@@ -244,7 +245,7 @@ export class PersonalModel {
     const current = (await this.ensure()).conversation
     const payload = { conversationId: current.id, text, attachmentIds, model: this.model(), web: this.state.getSnapshot().web, github: this.state.getSnapshot().github }
     const key = JSON.stringify(payload)
-    if (this.pendingSend?.key !== key) this.pendingSend = { key, id: crypto.randomUUID(), target: current.selectedBranchId ? { branchId: current.selectedBranchId } : current.selectedArchive ? { archive: current.selectedArchive } : {} }
+    if (this.pendingSend?.key !== key) this.pendingSend = { key, id: randomUUID(), target: current.selectedBranchId ? { branchId: current.selectedBranchId } : current.selectedArchive ? { archive: current.selectedArchive } : {} }
     this.select(await this.api.send({ ...payload, ...this.pendingSend.target, requestId: this.pendingSend.id }), true)
     this.pendingSend = undefined
     this.sent(payload.model)
@@ -282,7 +283,7 @@ export class PersonalModel {
     const { web, github } = this.state.getSnapshot()
     const payload = { conversationId: current.id, branchId: current.selectedBranchId, messageId, action, ...(text === undefined ? {} : { text }), model: this.model(), web, github }
     const key = JSON.stringify({ conversationId: current.id, messageId, action, text, model: this.model(), web, github })
-    if (this.pendingBranch?.key !== key) this.pendingBranch = { key, id: crypto.randomUUID(), branchId: current.selectedBranchId }
+    if (this.pendingBranch?.key !== key) this.pendingBranch = { key, id: randomUUID(), branchId: current.selectedBranchId }
     this.select(await this.api.branch({ ...payload, branchId: this.pendingBranch.branchId, requestId: this.pendingBranch.id }), true)
     this.pendingBranch = undefined
     this.sent(payload.model)
