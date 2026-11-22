@@ -2,12 +2,13 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type DragEvent } from 'react'
 import { FileTypeIcon, IconCloseOutlineRegular, IconGlobeOutlineRegular, IconPaperclipOutlineRegular, IconPlusOutlineRegular, Menu, classifyFileType } from '@deepseek-ai/dsh-client-ui-primitives'
 import type { TranslateNS } from '@deepseek-ai/dsh-client-ui-slots'
+import { randomUUID } from '@deepseek-ai/dsh-util-crypto'
 import type { ChatAttachment } from '../shared/types.ts'
 import type { ModelChoice } from '../shared/models.ts'
 import type { PersonalChatKey } from './locales.ts'
 import type { PersonalCommands } from './contract.ts'
 import type { PersonalState } from './model.ts'
-import { ModelPicker, selectedChoice, shortName } from './ModelPicker.tsx'
+import { ModelPicker, routeName, selectedChoice } from './ModelPicker.tsx'
 import { ArrowUpGlyph, DropGlyph, GitHubGlyph, StopGlyph } from './icons.tsx'
 import { autoGrow } from './Message.tsx'
 import css from './PersonalChat.module.css'
@@ -53,7 +54,7 @@ export function useTray(commands: PersonalCommands, maxBytes: number | undefined
       const image = file.type.startsWith('image/')
       const preview = image ? URL.createObjectURL(file) : undefined
       if (preview) previews.current.add(preview)
-      return { file, item: { key: crypto.randomUUID(), name: file.name, image, status: 'uploading' as const, ...preview ? { preview } : {} } }
+      return { file, item: { key: randomUUID(), name: file.name, image, status: 'uploading' as const, ...preview ? { preview } : {} } }
     })
     setItems(list => [...list, ...added.map(entry => entry.item)])
     for (const { file, item } of added) queue.current = queue.current.then(async () => {
@@ -153,7 +154,7 @@ export function Composer({ state, commands, tray, imagesNeeded, uploadable, t }:
   return <form className={css.composer} data-expanded={expanded || state.web || githubOn || state.models.length > 0 || tray.items.length > 0 || undefined} onSubmit={event => { event.preventDefault(); void submit() }}
     onClick={event => { if (event.target === event.currentTarget) input.current?.focus() }}>
     {tray.items.length > 0 && <TrayView tray={tray} officeMissing={state.limits?.office === false} t={t} />}
-    {imageBlocked && <p className={css.composerNotice} role="status">{t('imageMismatch')}{switchTo && <button type="button" className={css.linkButton} onClick={() => { commands.chooseModel(switchTo) }}>{t('switchModel', { name: shortName(switchTo) })}</button>}</p>}
+    {imageBlocked && <p className={css.composerNotice} role="status">{t('imageMismatch')}{switchTo && <button type="button" className={css.linkButton} onClick={() => { commands.chooseModel(switchTo) }}>{t('switchModel', { name: routeName(switchTo, state.models, t) })}</button>}</p>}
     <textarea ref={input} className={css.composerText} rows={1} aria-label={t('messagePlaceholder')} placeholder={t('messagePlaceholder')} value={text}
       onChange={event => { setText(event.target.value) }}
       onKeyDown={event => { if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing && event.nativeEvent.keyCode !== 229) { event.preventDefault(); void submit() } }}

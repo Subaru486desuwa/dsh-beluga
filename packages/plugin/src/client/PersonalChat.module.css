@@ -73,6 +73,8 @@
 .iconAction { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: var(--dsw-radius-sm); background: transparent; color: var(--dsw-alias-label-secondary); cursor: pointer; }
 .iconAction:disabled { opacity: .4; cursor: default; }
 .iconAction[aria-pressed='true'] { background: var(--dsw-alias-interactive-bg-hover); color: var(--dsw-alias-label-primary); }
+.inlineCopy { position: fixed; z-index: 1100; display: flex; padding: 2px; }
+.inlineCopy .iconAction { width: 28px; height: 28px; }
 .pane { --chat-column: 768px; position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .pane[data-landing] { justify-content: center; padding-bottom: 10vh; }
 .landing { padding: 0 24px 28px; text-align: center; }

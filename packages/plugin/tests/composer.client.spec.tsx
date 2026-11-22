@@ -59,6 +59,19 @@ describe('composer', () => {
     fireEvent.click(send())
     await waitFor(() => expect(commands.send).toHaveBeenCalledWith('', ['id-a.txt']))
   })
+  it('attaches a file when the browser has no crypto.randomUUID, as on a plain-HTTP LAN or tailnet origin', async () => {
+    vi.stubGlobal('crypto', { getRandomValues: globalThis.crypto.getRandomValues.bind(globalThis.crypto) })
+    try {
+      const upload = vi.fn(async (file: File) => ({ id: 'id-' + file.name, name: file.name, image: false }))
+      const commands = { upload, send: vi.fn(async () => true) } as unknown as PersonalCommands
+      render(<Harness state={composerState()} commands={commands} />)
+      fireEvent.paste(screen.getByRole('textbox'), { clipboardData: { files: [new File(['a'], 'a.txt')] } })
+      await waitFor(() => expect(upload).toHaveBeenCalledOnce())
+      await waitFor(() => expect(send().disabled).toBe(false))
+      fireEvent.click(send())
+      await waitFor(() => expect(commands.send).toHaveBeenCalledWith('', ['id-a.txt']))
+    } finally { vi.unstubAllGlobals() }
+  })
   it('says on an Office file, before sending, that it cannot be read without the Office extension', () => {
     const commands = { upload: vi.fn(() => new Promise(() => {})) } as unknown as PersonalCommands
     const paste = () => fireEvent.paste(screen.getByRole('textbox'), { clipboardData: { files: [new File(['a'], '申请表.docx'), new File(['b'], 'notes.txt')] } })
@@ -154,6 +167,26 @@ describe('route and effort', () => {
     expect(screen.queryByRole('dialog')).toBeNull()
     expect((screen.getByRole('menuitem', { name: /Echo/u }) as HTMLButtonElement).disabled).toBe(true)
     expect((screen.getByRole('menuitem', { name: 'Eye' }) as HTMLButtonElement).disabled).toBe(false)
+  })
+  it('lists routes under the provider that names them, and routes only the inline route serves last', () => {
+    const flash: ModelChoice = { provider: 'personal-inline', model: 'deepseek-flash', inline: true, name: 'DeepSeek · DeepSeek Flash', providerName: 'DeepSeek', images: true }
+    const luna: ModelChoice = { provider: 'openai', model: 'gpt-5.6-luna', name: 'OpenAI · GPT-5.6 Luna', providerName: 'OpenAI', images: false }
+    const pro: ModelChoice = { provider: 'deepseek', model: 'deepseek-pro', name: 'DeepSeek · DeepSeek Pro', providerName: 'DeepSeek', images: false }
+    const own: ModelChoice = { provider: 'personal-inline', model: 'own-model', inline: true, name: 'own-model', images: true }
+    render(picker({ models: [flash, luna, pro, own], selectedModel: luna }, {}))
+    fireEvent.click(screen.getByRole('button', { name: 'chooseModel · GPT-5.6 Luna' }))
+    const rows = [...screen.getByRole('menu').children].map(row => (row.getAttribute('role') === 'menuitem' ? '· ' : '') + row.textContent)
+    expect(rows).toEqual(['DeepSeek', '· DeepSeek Flash', '· DeepSeek Pro', 'OpenAI', '· GPT-5.6 Luna', 'inlineRoute', '· own-model'])
+  })
+  it('names the provider beside a model that another provider also serves, and checks only the route in use', () => {
+    const official: ModelChoice = { provider: 'deepseek-official', model: 'deepseek-flash', name: 'DeepSeek · DeepSeek-V4.1-Flash', providerName: 'DeepSeek', images: false }
+    const cheaper: ModelChoice = { provider: 'personal-inline', model: 'deepseek-flash', inline: true, name: 'DeepSeek Enterprise · DeepSeek V4.1 Flash', providerName: 'DeepSeek Enterprise', images: true }
+    render(picker({ models: [official, cheaper, text], selectedModel: cheaper }, {}))
+    fireEvent.click(screen.getByRole('button', { name: 'chooseModel · DeepSeek Enterprise · DeepSeek V4.1 Flash' }))
+    expect(screen.getAllByRole('menuitem').filter(row => row.getAttribute('aria-checked') === 'true').map(row => row.textContent)).toEqual(['DeepSeek V4.1 Flash'])
+    cleanup()
+    render(picker({ models: [official, cheaper, text], selectedModel: text }, {}))
+    expect(screen.getByRole('button', { name: 'chooseModel · Echo' })).toBeTruthy()
   })
 })
 

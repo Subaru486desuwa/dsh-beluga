@@ -48,16 +48,16 @@ export function safeCode(code: string): string { return /^[A-Z0-9_-]{1,64}$/u.te
 type Reasoning = Pick<ModelChoice, 'efforts' | 'defaultEffort'>
 type ReasoningDelta = { readonly reasoning_content?: string | null; readonly reasoning?: string | null }
 export interface InlineImage { readonly mediaType: string; readonly base64: string }
-/** Where one inline model's requests go. */
-interface InlineEndpoint { readonly baseURL: string; readonly credentialRef: string }
+/** Where one inline model's requests go, and the Harness provider whose listing of it the route takes over. */
+interface InlineEndpoint { readonly baseURL: string; readonly credentialRef: string; readonly provider?: string }
 /**
  * @throws PersonalChatError `invalid-config` unless the endpoint is HTTPS, or HTTP on loopback for tests, without URL credentials.
  */
-function inlineEndpoint(baseURL: string, ref: string): InlineEndpoint {
+function inlineEndpoint(baseURL: string, ref: string, provider?: string): InlineEndpoint {
   const url = new URL(baseURL)
   if (url.username || url.password || (!['https:'].includes(url.protocol) && !(url.protocol === 'http:' && ['127.0.0.1', 'localhost', '[::1]'].includes(url.hostname)))) throw new PersonalChatError('invalid-config', 'Inline endpoint requires HTTPS or an explicit loopback test endpoint, without URL credentials')
   credentialRef(ref)
-  return Object.freeze({ baseURL, credentialRef: ref })
+  return Object.freeze({ baseURL, credentialRef: ref, ...(provider === undefined ? {} : { provider }) })
 }
 /**
  * The endpoint each inline model is sent to: its own values where it names them, else the route's.
@@ -70,9 +70,17 @@ function inlineEndpoints(inline: InlineProvider | undefined): ReadonlyMap<string
   for (const entry of inline.models) {
     const own = typeof entry === 'string' ? { id: entry } : entry
     if (endpoints.has(own.id)) throw new PersonalChatError('invalid-config', 'Inline model ' + own.id + ' is listed twice')
-    endpoints.set(own.id, inlineEndpoint(own.baseURL ?? route.baseURL, own.credentialRef ?? route.credentialRef))
+    endpoints.set(own.id, inlineEndpoint(own.baseURL ?? route.baseURL, own.credentialRef ?? route.credentialRef, own.provider))
   }
   return endpoints
+}
+/**
+ * The provider whose listing of an inline model the route takes over: the one its entry names, else the only one.
+ * @param owners - ids of the providers that list the model.
+ */
+function twinProvider(endpoint: InlineEndpoint, owners: readonly string[]): string | undefined {
+  if (endpoint.provider !== undefined) return owners.includes(endpoint.provider) ? endpoint.provider : undefined
+  return owners.length === 1 ? owners[0] : undefined
 }
 export class ModelBridge {
   private readonly inline: ReadonlyMap<string, InlineEndpoint>
@@ -80,18 +88,26 @@ export class ModelBridge {
     this.inline = inlineEndpoints(inline)
   }
   /**
-   * List every usable route; a provider whose catalog fails is skipped, not fatal. A model the
-   * inline route serves is listed once, as that route, under the Harness name and efforts.
+   * List every usable route once; a provider whose catalog fails is skipped, not fatal. An inline
+   * model takes over one Harness listing of it, keeping its name and efforts: the listing of the
+   * provider its entry names, else the only listing. Without one it is listed on its own, last.
    */
   async models(): Promise<readonly ModelChoice[]> {
-    const inline = [...this.inline.keys()]
     const host = await this.hostChoices()
-    const choices = host.map(choice => inline.includes(choice.model) ? this.inlineChoice(choice.model, choice) : choice)
-    for (const model of inline) if (!host.some(choice => choice.model === model)) choices.push(this.inlineChoice(model))
+    const twins = new Map<ModelChoice, string>()
+    for (const [model, endpoint] of this.inline) {
+      const listings = host.filter(choice => choice.model === model)
+      const owner = twinProvider(endpoint, listings.map(choice => choice.provider))
+      const twin = owner === undefined ? undefined : listings.find(choice => choice.provider === owner)
+      if (twin) twins.set(twin, model)
+    }
+    const choices = host.map(choice => twins.has(choice) ? this.inlineChoice(choice.model, choice) : choice)
+    const taken = new Set(twins.values())
+    for (const model of this.inline.keys()) if (!taken.has(model)) choices.push(this.inlineChoice(model))
     return choices
   }
   private inlineChoice(model: string, twin?: ModelChoice): ModelChoice {
-    return { provider: INLINE_PROVIDER, model, inline: true, name: twin?.name ?? model, images: true, ...(twin?.efforts ? { efforts: twin.efforts } : {}), ...(twin?.defaultEffort ? { defaultEffort: twin.defaultEffort } : {}) }
+    return { provider: INLINE_PROVIDER, model, inline: true, name: twin?.name ?? model, ...(twin?.providerName ? { providerName: twin.providerName } : {}), images: true, ...(twin?.efforts ? { efforts: twin.efforts } : {}), ...(twin?.defaultEffort ? { defaultEffort: twin.defaultEffort } : {}) }
   }
   private async hostChoices(): Promise<ModelChoice[]> {
     const providers = [...this.ctx.llm.listProviders()]
@@ -103,7 +119,7 @@ export class ModelBridge {
       return []
     })
     const reasoning = await Promise.all(listed.map(({ provider, model }) => this.reasoning(provider.id, model.id)))
-    return listed.map(({ provider, model }, index) => ({ provider: provider.id, model: model.id, name: provider.name + ' · ' + model.name, images: false, ...(model.inputModalities?.includes('image') ? { imageNote: 'Configure the plugin inline image route to avoid the host attachment store.' } : {}), ...reasoning[index] }))
+    return listed.map(({ provider, model }, index) => ({ provider: provider.id, model: model.id, name: provider.name + ' · ' + model.name, providerName: provider.name, images: false, ...(model.inputModalities?.includes('image') ? { imageNote: 'Configure the plugin inline image route to avoid the host attachment store.' } : {}), ...reasoning[index] }))
   }
   /** Efforts the owning adapter offers; a failed lookup only hides the control. */
   private async reasoning(provider: string, model: string): Promise<Reasoning> {
@@ -117,19 +133,32 @@ export class ModelBridge {
   /** Check one route against its own catalog, so an unrelated broken provider cannot block it. */
   async available(model: ModelRef): Promise<boolean> {
     if (model.inline) return model.provider === INLINE_PROVIDER && this.inline.has(model.model)
-    try { return (await this.ctx.llm.listModels(model.provider)).some(choice => choice.id === model.model) }
-    catch (error) { this.catalogFailed(model.provider, error); return false }
+    return await this.lists(model.provider, model.model)
   }
-  /** Whether the route offers the effort sent with it. An inline route offers what the Harness route for the same model offers. */
+  private async lists(provider: string, model: string): Promise<boolean> {
+    try { return (await this.ctx.llm.listModels(provider)).some(choice => choice.id === model) }
+    catch (error) { this.catalogFailed(provider, error); return false }
+  }
+  /**
+   * Whether the route offers the effort sent with it. An inline route offers what the Harness listing it took over
+   * offers; when its entry names no provider, the first provider that lists the model stands for that listing.
+   */
   async takesEffort(model: ModelRef): Promise<boolean> {
     if (model.effort === undefined) return true
-    let reasoning: Reasoning = {}
-    if (!model.inline) reasoning = await this.reasoning(model.provider, model.model)
-    else for (const provider of this.ctx.llm.listProviders()) {
-      const listed = await this.ctx.llm.listModels(provider.id).then(models => models.some(item => item.id === model.model), () => false)
-      if (listed) { reasoning = await this.reasoning(provider.id, model.model); break }
-    }
+    const provider = model.inline ? await this.twinOf(model.model) : model.provider
+    const reasoning: Reasoning = provider === undefined ? {} : await this.reasoning(provider, model.model)
     return reasoning.efforts?.some(effort => effort.id === model.effort) === true
+  }
+  /**
+   * The provider whose listing an inline model's efforts come from: the one its entry names, else the first that
+   * lists it. A turn waits on this inside the shared write queue, so it asks no catalog after the answer is known.
+   */
+  private async twinOf(model: string): Promise<string | undefined> {
+    const endpoint = this.inline.get(model)
+    if (!endpoint) return undefined
+    if (endpoint.provider !== undefined) return await this.lists(endpoint.provider, model) ? endpoint.provider : undefined
+    for (const provider of this.ctx.llm.listProviders()) if (await this.lists(provider.id, model)) return provider.id
+    return undefined
   }
   /** Tokens the route accepts for one request and its reply together, when its adapter discloses them. */
   async contextWindow(model: ModelRef): Promise<number | undefined> {

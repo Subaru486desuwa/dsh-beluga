@@ -4,6 +4,7 @@ import { Context } from '@deepseek-ai/cordis'
 import LlmRuntime, { createUserMessage, LlmAdapter, type LlmResolvedModelInfo, type ReasoningEffortId, type StreamChunk } from '@deepseek-ai/dsh-llm'
 import { brandString } from '@deepseek-ai/dsh-brand'
 import { ModelBridge } from '../src/host/model-bridge.ts'
+import { routeKey } from '../src/shared/models.ts'
 
 const cleanups: (() => Promise<void>)[] = []
 afterEach(async () => { for (const cleanup of cleanups.splice(0).reverse()) await cleanup() })
@@ -73,6 +74,10 @@ class HostRoutes extends LlmAdapter {
   }
   async *stream(): AsyncIterable<StreamChunk> { throw new Error('Never routed by these tests') }
 }
+/** A second Harness provider that lists the same models under its own name. */
+class DirectRoutes extends HostRoutes { override providerInfo(provider: string) { return { id: provider, name: 'Direct' } } }
+/** A Harness provider whose catalog never answers. */
+class StuckRoutes extends HostRoutes { override async listModels(): Promise<never> { return await new Promise<never>(() => {}) } }
 /** A Harness route whose every request fails with a rate limit. */
 class LimitedRoute extends LlmAdapter {
   providerInfo(provider: string) { return { id: provider, name: 'Gateway' } }
@@ -94,8 +99,8 @@ describe('inline route beside Harness routes', () => {
     const fixture = await endpoint(true)
     fixture.ctx.llm.registerAdapter(['gateway'], new HostRoutes())
     expect(await fixture.bridge.models()).toEqual([
-      { provider: 'personal-inline', model: 'vision-test', inline: true, name: 'Gateway · Vision Test', images: true, efforts: [{ id: 'off', name: 'Off' }, { id: 'high', name: 'High' }] },
-      { provider: 'gateway', model: 'text-only', name: 'Gateway · Text Only', images: false },
+      { provider: 'personal-inline', model: 'vision-test', inline: true, name: 'Gateway · Vision Test', providerName: 'Gateway', images: true, efforts: [{ id: 'off', name: 'Off' }, { id: 'high', name: 'High' }] },
+      { provider: 'gateway', model: 'text-only', name: 'Gateway · Text Only', providerName: 'Gateway', images: false },
     ])
     expect(await fixture.bridge.takesEffort({ provider: 'personal-inline', model: 'vision-test', inline: true, effort: 'high' })).toBe(true)
     expect(await fixture.bridge.takesEffort({ provider: 'personal-inline', model: 'vision-test', inline: true, effort: 'max' })).toBe(false)
@@ -116,7 +121,7 @@ describe('inline route beside Harness routes', () => {
     const second = await fixtureServer(true)
     first.ctx.llm.registerAdapter(['gateway'], new HostRoutes())
     const bridge = new ModelBridge(first.ctx, { baseURL: first.url, credentialRef: 'TEST_INLINE_KEY', models: ['vision-test', { id: 'text-only', baseURL: second.url, credentialRef: 'TEST_SECOND_KEY' }] })
-    expect((await bridge.models()).find(choice => choice.model === 'text-only')).toEqual({ provider: 'personal-inline', model: 'text-only', inline: true, name: 'Gateway · Text Only', images: true })
+    expect((await bridge.models()).find(choice => choice.model === 'text-only')).toEqual({ provider: 'personal-inline', model: 'text-only', inline: true, name: 'Gateway · Text Only', providerName: 'Gateway', images: true })
     const message = createUserMessage({ source: { kind: 'user' }, content: [{ type: 'text', text: 'Read this image' }] })
     const image = { mediaType: 'image/png', base64: Buffer.from('SYNTHETIC_IMAGE_SENTINEL').toString('base64') }
     for await (const _ of bridge.stream({ provider: 'personal-inline', model: 'text-only', inline: true }, { messages: [message] }, new Map([[message.id, [image]]]))) { /* drained */ }
@@ -124,6 +129,43 @@ describe('inline route beside Harness routes', () => {
     expect(second.requests.map(request => [request.headers.authorization, request.body.model])).toEqual([['Bearer second-fixture-key', 'text-only']])
     expect(JSON.stringify(second.requests[0]!.body)).toContain('data:image/png;base64,' + image.base64)
     expect(first.requests.map(request => [request.headers.authorization, request.body.model])).toEqual([['Bearer fixture-not-a-real-key', 'vision-test']])
+  })
+  it('takes over only the listing of the provider its entry names, so each row is its own route', async () => {
+    const fixture = await endpoint(true)
+    fixture.ctx.llm.registerAdapter(['gateway'], new HostRoutes())
+    fixture.ctx.llm.registerAdapter(['direct'], new DirectRoutes())
+    const bridge = new ModelBridge(fixture.ctx, { baseURL: fixture.url, credentialRef: 'TEST_INLINE_KEY', models: [{ id: 'vision-test', provider: 'direct' }] })
+    const choices = await bridge.models()
+    expect(new Set(choices.map(routeKey)).size).toBe(choices.length)
+    expect(choices.filter(choice => choice.model === 'vision-test').map(choice => [choice.provider, choice.name, !!choice.inline])).toEqual([['gateway', 'Gateway · Vision Test', false], ['personal-inline', 'Direct · Vision Test', true]])
+    expect(await bridge.takesEffort({ provider: 'personal-inline', model: 'vision-test', inline: true, effort: 'high' })).toBe(true)
+  })
+  it('checks an inline route\'s effort with the provider its entry names alone, so a provider that never answers cannot hold a turn', async () => {
+    const fixture = await endpoint(true)
+    fixture.ctx.llm.registerAdapter(['stuck'], new StuckRoutes())
+    fixture.ctx.llm.registerAdapter(['direct'], new DirectRoutes())
+    const bridge = new ModelBridge(fixture.ctx, { baseURL: fixture.url, credentialRef: 'TEST_INLINE_KEY', models: [{ id: 'vision-test', provider: 'direct' }] })
+    const later = new Promise(resolve => { setTimeout(resolve, 300, 'still waiting') })
+    expect(await Promise.race([bridge.takesEffort({ provider: 'personal-inline', model: 'vision-test', inline: true, effort: 'high' }), later])).toBe(true)
+  })
+  it('stops checking an inline route\'s effort at the first provider that lists it when its entry names none', async () => {
+    const fixture = await endpoint(true)
+    fixture.ctx.llm.registerAdapter(['direct'], new DirectRoutes())
+    fixture.ctx.llm.registerAdapter(['stuck'], new StuckRoutes())
+    const later = new Promise(resolve => { setTimeout(resolve, 300, 'still waiting') })
+    expect(await Promise.race([fixture.bridge.takesEffort({ provider: 'personal-inline', model: 'vision-test', inline: true, effort: 'high' }), later])).toBe(true)
+  })
+  it('lists an inline model on its own when several providers list it and its entry names none', async () => {
+    const fixture = await endpoint(true)
+    fixture.ctx.llm.registerAdapter(['gateway'], new HostRoutes())
+    fixture.ctx.llm.registerAdapter(['direct'], new DirectRoutes())
+    const choices = await fixture.bridge.models()
+    expect(new Set(choices.map(routeKey)).size).toBe(choices.length)
+    expect(choices.filter(choice => choice.model === 'vision-test')).toEqual([
+      { provider: 'gateway', model: 'vision-test', name: 'Gateway · Vision Test', providerName: 'Gateway', images: false, efforts: [{ id: 'off', name: 'Off' }, { id: 'high', name: 'High' }] },
+      { provider: 'direct', model: 'vision-test', name: 'Direct · Vision Test', providerName: 'Direct', images: false, efforts: [{ id: 'off', name: 'Off' }, { id: 'high', name: 'High' }] },
+      { provider: 'personal-inline', model: 'vision-test', inline: true, name: 'vision-test', images: true },
+    ])
   })
   it('refuses a model listed twice or an entry endpoint that is not HTTPS', async () => {
     const { ctx, url } = await endpoint(true)

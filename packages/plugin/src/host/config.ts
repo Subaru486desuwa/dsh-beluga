@@ -55,6 +55,7 @@ export const Config: z<Config> = z.object({
       id: z.string().required(),
       baseURL: z.string(),
       credentialRef: z.string(),
+      provider: z.string().description('Harness provider id whose listing of this model the route takes over when several providers list it; without it such a model is listed on its own'),
     }).description('A model sent to its own endpoint or credential reference instead of the route\'s')])).required(),
   })]),
 })
