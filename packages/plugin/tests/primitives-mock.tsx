@@ -1,14 +1,14 @@
 /**
  * Stand-ins for the Harness primitives, which load only inside the Harness client.
- * Icons draw nothing; a menu lists its rows as buttons while open; an anchored panel sits at the origin.
+ * Icons draw nothing; a menu lists its rows as buttons while open, marking the selected one checked; an anchored panel sits at the origin.
  */
 import { vi } from 'vitest'
 import { forwardRef, type ButtonHTMLAttributes, type HTMLAttributes, type ReactElement, type ReactNode } from 'react'
 
 interface Row { readonly id: string; readonly type?: string; readonly label?: ReactNode; readonly text?: string; readonly disabled?: boolean }
-function Menu({ open, anchor, items = [], onSelect }: { open: boolean; anchor: ReactNode; items?: readonly Row[]; onSelect?: (id: string) => void }) {
+function Menu({ open, anchor, items = [], selectedId, onSelect }: { open: boolean; anchor: ReactNode; items?: readonly Row[]; selectedId?: string; onSelect?: (id: string) => void }) {
   return <span>{anchor}{open && <span role="menu">{items.map(item => item.type === 'separator' ? null : item.type === 'label' ? <span key={item.id}>{item.text}</span>
-    : <button key={item.id} type="button" role="menuitem" disabled={item.disabled} onClick={() => { onSelect?.(item.id) }}>{item.label}</button>)}</span>}</span>
+    : <button key={item.id} type="button" role="menuitem" aria-checked={selectedId === undefined ? undefined : item.id === selectedId} disabled={item.disabled} onClick={() => { onSelect?.(item.id) }}>{item.label}</button>)}</span>}</span>
 }
 const base: Record<string, unknown> = {
   Button: ({ variant: _variant, size: _size, icon: _icon, ...props }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: string; size?: string; icon?: ReactNode }) => <button {...props} />,
@@ -19,11 +19,15 @@ const base: Record<string, unknown> = {
   useDismissOnOutsidePointer: () => {},
   Tooltip: ({ children }: { children: ReactElement }) => children,
   TextShimmer: ({ children, active }: { children: ReactNode; active?: boolean }) => <span data-shimmer={active || undefined}>{children}</span>,
-  MarkdownText: ({ text }: { text: string }) => <p>{text}</p>,
+  // Inline code and a whole-text fence, drawn as the real renderer draws them.
+  MarkdownText: ({ text }: { text: string }) => {
+    const fence = /^```\w*\n([\s\S]*)\n```$/u.exec(text)
+    return fence ? <pre><code>{fence[1]}</code></pre> : <p>{text.split(/`([^`]+)`/u).map((part, index) => index % 2 ? <code key={index}>{part}</code> : part)}</p>
+  },
   ImageLightbox: () => null,
   FileTypeIcon: () => null,
   classifyFileType: (name: string) => /\.pdf$/iu.test(name) ? 'pdf' : /\.docx?$/iu.test(name) ? 'word' : /\.xlsx?$/iu.test(name) ? 'excel' : /\.(png|jpe?g|gif|webp)$/iu.test(name) ? 'image' : 'other',
-  writeClipboard: vi.fn(async () => {}),
+  writeClipboard: vi.fn(async () => true),
 }
 /** @returns the stand-in module: named pieces above, and an empty glyph for any icon. */
 export function primitives(): Record<string, unknown> {

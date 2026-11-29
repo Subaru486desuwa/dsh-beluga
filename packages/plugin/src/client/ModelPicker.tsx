@@ -4,7 +4,7 @@
  */
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { createPortal } from 'react-dom'
-import { IconChevronDownOutlineRegular, IconChevronRightOutlineRegular, IconRefreshOutlineRegular, Menu, MenuSurface, useAnchoredPosition, useDismissOnOutsidePointer, type MenuEntry } from '@deepseek-ai/dsh-client-ui-primitives'
+import { IconChevronDownOutlineRegular, IconChevronRightOutlineRegular, IconRefreshOutlineRegular, Menu, MenuSurface, useAnchoredPosition, useDismissOnOutsidePointer, type MenuEntry, type MenuItem } from '@deepseek-ai/dsh-client-ui-primitives'
 import type { TranslateNS } from '@deepseek-ai/dsh-client-ui-slots'
 import { routeKey, sameRoute, type EffortChoice, type ModelChoice } from '../shared/models.ts'
 import type { PersonalChatKey } from './locales.ts'
@@ -20,10 +20,34 @@ const EFFORT_NAMES: Readonly<Record<string, PersonalChatKey>> = { off: 'effortOf
 export function effortName(effort: EffortChoice, t: T): string { const key = EFFORT_NAMES[effort.id]; return key ? t(key) : effort.name }
 /** @param choice - an offered route. @returns the model half of its "Provider · Model" name. */
 export function shortName(choice: ModelChoice): string { return choice.name.split(' · ').at(-1) ?? choice.name }
+/**
+ * @param choice - an offered route.
+ * @param models - every offered route.
+ * @returns the model half of its name, led by its provider when another offered route serves the same model.
+ */
+export function routeName(choice: ModelChoice, models: readonly ModelChoice[], t: T): string {
+  const shared = models.some(model => model.model === choice.model && !sameRoute(model, choice))
+  return (shared ? (choice.providerName ?? t('inlineRoute')) + ' · ' : '') + shortName(choice)
+}
 /** @returns the offered route the next message goes with. */
 export function selectedChoice(state: PersonalState): ModelChoice | undefined {
   const selected = state.selectedModel
   return selected && state.models.find(item => sameRoute(item, selected))
+}
+/**
+ * Route rows under one heading per provider, in the order the providers first appear; routes only
+ * the inline route serves share the inline route's heading. Each group after the first starts with a hairline.
+ * @param row - draws one route's row.
+ * @returns the headings and rows, for a route menu.
+ */
+export function routeEntries(models: readonly ModelChoice[], row: (model: ModelChoice) => MenuItem, t: T): MenuEntry[] {
+  const groups = new Map<string | undefined, ModelChoice[]>()
+  for (const model of models) groups.set(model.providerName, [...groups.get(model.providerName) ?? [], model])
+  return [...groups].flatMap(([provider, routes], index): MenuEntry[] => {
+    const id = 'provider:' + (provider ?? '')
+    const heading: MenuEntry[] = [...index ? [{ type: 'separator' as const, id: id + ':separator' }] : [], { type: 'label', id, text: provider ?? t('inlineRoute') }]
+    return [...heading, ...routes.map(row)]
+  })
 }
 /** Efforts worth a choice: a route with one or none has nothing to pick. */
 function choices(choice: ModelChoice | undefined): readonly EffortChoice[] | undefined { return choice?.efforts && choice.efforts.length > 1 ? choice.efforts : undefined }
@@ -58,25 +82,26 @@ export function ModelPicker({ state, commands, imagesNeeded, disabled, t }: { st
   const choice = selectedChoice(state)
   if (!choice) return <span className={css.modelChip} data-empty="true">{t(state.modelsLoading ? 'loading' : 'noModels')}</span>
   const efforts = choices(choice)
+  const name = routeName(choice, state.models, t)
   const fallback = efforts?.find(item => item.id === choice.defaultEffort) ?? efforts?.[0]
   const effort = efforts?.find(item => item.id === state.selectedModel?.effort) ?? fallback
   const close = () => { setOpen(undefined); chip.current?.focus() }
-  const items: MenuEntry[] = [{ type: 'label', id: 'title', text: t('chooseModel') }, ...state.models.map(model => {
+  const items = routeEntries(state.models, model => {
     const blocked = imagesNeeded && !model.images
     return { id: routeKey(model), disabled: blocked, label: <span className={css.menuModel}><span>{shortName(model)}</span>{blocked && <small>{t('historyImages')}</small>}</span> }
-  })]
+  }, t)
   return <span ref={root} className={css.modelPicker}>
     <Menu open={open === 'models'} onClose={() => { setOpen(undefined) }} portal side="top" align="end" autoFocus selection="check" selectedId={routeKey(choice)} items={items}
       onSelect={id => { const next = state.models.find(model => routeKey(model) === id); if (next) commands.chooseModel(next); setOpen(undefined) }}
-      anchor={<button ref={chip} type="button" className={css.modelChip} aria-label={t('chooseModel') + ' · ' + shortName(choice) + (effort ? ' · ' + effortName(effort, t) : '')} aria-haspopup={efforts ? 'dialog' : 'menu'} aria-expanded={open !== undefined} disabled={disabled}
+      anchor={<button ref={chip} type="button" className={css.modelChip} aria-label={t('chooseModel') + ' · ' + name + (effort ? ' · ' + effortName(effort, t) : '')} aria-haspopup={efforts ? 'dialog' : 'menu'} aria-expanded={open !== undefined} disabled={disabled}
         onClick={() => { setOpen(value => value ? undefined : efforts ? 'effort' : 'models') }}>
-        <span>{shortName(choice)}</span>{effort && <span className={css.modelChipEffort}>{effortName(effort, t)}</span>}<IconChevronDownOutlineRegular size={14} />
+        <span>{name}</span>{effort && <span className={css.modelChipEffort}>{effortName(effort, t)}</span>}<IconChevronDownOutlineRegular size={14} />
       </button>} />
     {open === 'effort' && efforts && effort && createPortal(<MenuSurface ref={panel} role="dialog" aria-label={t('effortTitle')} className={css.effortPanel} style={position ?? { visibility: 'hidden' }}
       onKeyDown={event => { if (event.key === 'Escape') { event.stopPropagation(); close() } }}>
       <div className={css.effortHead}>
         <strong className={css.effortValue}>{effortName(effort, t)}</strong>
-        <button type="button" className={css.effortRoute} aria-label={t('chooseModel') + ' · ' + shortName(choice)} onClick={() => { setOpen('models') }}><span>{shortName(choice)}</span><IconChevronRightOutlineRegular size={14} /></button>
+        <button type="button" className={css.effortRoute} aria-label={t('chooseModel') + ' · ' + name} onClick={() => { setOpen('models') }}><span>{name}</span><IconChevronRightOutlineRegular size={14} /></button>
         <button type="button" className={css.effortReset} aria-label={t('effortReset')} disabled={effort.id === fallback?.id} onClick={() => { commands.chooseEffort(undefined) }}><IconRefreshOutlineRegular size={16} /></button>
       </div>
       <EffortSlider efforts={efforts} index={efforts.indexOf(effort)} onChange={item => { commands.chooseEffort(item.id) }} t={t} />

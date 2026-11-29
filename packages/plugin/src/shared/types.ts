@@ -102,6 +102,16 @@ export interface SheetRange {
   readonly formulas: Readonly<Record<string, string>>
   /** What to read next when the request was larger than one answer. */
   readonly nextRange?: string
+  /** The look of a cell with the workbook's default style: font and size. */
+  readonly defaultLook?: string
+  /** Ranges whose cells look different from the default, each as `range look`. */
+  readonly looks?: readonly string[]
+  /** Widths set on columns, in characters, by column or column span such as `B:D`. */
+  readonly columnWidths?: Readonly<Record<string, number>>
+  /** Heights set on rows, in points, by row number. */
+  readonly rowHeights?: Readonly<Record<string, number>>
+  /** Merged ranges that touch this rectangle. */
+  readonly merged?: readonly string[]
 }
 /** A page a reply consulted. */
 export interface WebSource {
@@ -315,6 +325,8 @@ export interface UploadLimits { readonly uploadBytes: number; readonly attachmen
   /** Whether the Office extension can render files here. */
   readonly office: boolean
 }
+/** The Mode each launch opens in (GLOSSARY.md: Mode). */
+export type StartMode = 'chat' | 'work'
 /** Which GitHub actions that change something run without asking: none, the low-risk ones, or all. */
 export type ApprovalLevel = 'ask' | 'low' | 'all'
 /** Web search and connected apps as the Apps page shows them; never a token. */
@@ -364,6 +376,8 @@ export interface AppsChange {
 }
 export interface PersonalChatOperations {
   limits(): Promise<UploadLimits>
+  /** The configured Mode a launch opens in. */
+  startMode(): Promise<StartMode>
   models(): Promise<readonly ModelChoice[]>
   send(request: { readonly conversationId: ConversationId; readonly requestId: string; readonly branchId?: BranchId; readonly archive?: ArchiveSelection; readonly text: string; readonly attachmentIds?: readonly string[]; readonly model: ModelRef; readonly web?: boolean; readonly github?: boolean }): Promise<ConversationDetail>
   stop(request: { readonly conversationId: ConversationId }): Promise<ConversationDetail>

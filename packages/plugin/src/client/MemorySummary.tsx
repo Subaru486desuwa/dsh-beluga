@@ -8,7 +8,7 @@ import type { PersonalCommands } from './contract.ts'
 import type { PersonalChatKey } from './locales.ts'
 import { ArrowUpGlyph } from './icons.tsx'
 import { autoGrow, useMarkdown } from './Message.tsx'
-import { shortName } from './ModelPicker.tsx'
+import { routeEntries, routeName, shortName } from './ModelPicker.tsx'
 import css from './PersonalChat.module.css'
 
 type T = TranslateNS<'personalChat'>
@@ -21,11 +21,12 @@ function SummaryModel({ summary, models, commands, disabled, t }: { summary: Mem
   const stored = summary.model
   const chosen = stored && models.find(model => sameRoute(model, stored))
   const last = models.find(model => model.lastUsed)
-  const label = chosen ? shortName(chosen) : stored ? stored.model : t('summaryModelLast')
+  const label = chosen ? routeName(chosen, models, t) : stored ? stored.model : t('summaryModelLast')
   const items: MenuEntry[] = [
     { type: 'label', id: 'title', text: t('summaryModel') },
     { id: FOLLOW_LAST, label: <span className={css.menuModel}><span>{t('summaryModelLast')}</span>{last && <small>{last.name}</small>}</span> },
-    ...models.map(model => ({ id: routeKey(model), label: model.name })),
+    { type: 'separator', id: 'routes' },
+    ...routeEntries(models, model => ({ id: routeKey(model), label: shortName(model) }), t),
   ]
   return <Menu open={open} onClose={() => { setOpen(false) }} portal align="end" autoFocus selection="check" selectedId={chosen ? routeKey(chosen) : stored ? '' : FOLLOW_LAST} items={items}
     onSelect={id => {

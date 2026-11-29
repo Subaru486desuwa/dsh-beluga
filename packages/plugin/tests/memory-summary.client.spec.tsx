@@ -8,8 +8,8 @@ import type { MemorySummaryView } from '../src/shared/types.ts'
 vi.mock('@deepseek-ai/dsh-client-ui-primitives', async () => (await import('./primitives-mock.tsx')).primitives())
 afterEach(cleanup)
 const t = ((key: string, params?: object) => key + (params ? ' ' + JSON.stringify(params) : '')) as never
-const flash: ModelChoice = { provider: 'deepseek', model: 'flash', name: 'DeepSeek · Flash', images: false, lastUsed: true }
-const luna: ModelChoice = { provider: 'personal-inline', model: 'luna', name: 'GPT · Luna', images: true, inline: true }
+const flash: ModelChoice = { provider: 'deepseek', model: 'flash', name: 'DeepSeek · Flash', providerName: 'DeepSeek', images: false, lastUsed: true }
+const luna: ModelChoice = { provider: 'personal-inline', model: 'luna', name: 'GPT · Luna', providerName: 'GPT', images: true, inline: true }
 const view = (extra: Partial<MemorySummaryView> = {}): MemorySummaryView => ({ revision: 3, text: 'You study AI.\n## Projects\nBeluga.', suggestions: ['梳理你的研究', 'Compare tools'], updatedAt: Date.UTC(2026, 10, 8), updating: false, sensitive: false, canUndo: true, ...extra })
 function commands(extra: Partial<PersonalCommands> = {}): PersonalCommands {
   return { refreshSummary: vi.fn(async () => true), askSummary: vi.fn(async () => 'Yes, Obsidian.'), editSummary: vi.fn(async () => true), undoSummary: vi.fn(async () => true), clearSummary: vi.fn(async () => true), summaryOptions: vi.fn(async () => true), startChat: vi.fn(async () => true), ...extra } as unknown as PersonalCommands
@@ -79,7 +79,9 @@ describe('memory summary card', () => {
     const actions = show()
     const chip = screen.getByRole('button', { name: 'summaryModel · summaryModelLast' })
     fireEvent.click(chip)
-    fireEvent.click(within(screen.getByRole('menu')).getByRole('menuitem', { name: 'GPT · Luna' }))
+    const menu = screen.getByRole('menu')
+    expect([...menu.children].map(row => row.textContent)).toEqual(['summaryModel', 'summaryModelLastDeepSeek · Flash', 'DeepSeek', 'Flash', 'GPT', 'Luna'])
+    fireEvent.click(within(menu).getByRole('menuitem', { name: 'Luna' }))
     expect(actions.summaryOptions).toHaveBeenCalledWith({ model: { provider: 'personal-inline', model: 'luna', inline: true }, sensitive: false })
     cleanup()
     const chosen = show(view({ model: { provider: 'personal-inline', model: 'luna', inline: true } }))

@@ -1,6 +1,7 @@
 /** Pieces a new turn and an imported message draw the same way. */
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { IconCheckOutlineRegular, IconCopyOutlineRegular, MarkdownText, Tooltip, writeClipboard } from '@deepseek-ai/dsh-client-ui-primitives'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
+import { IconCheckOutlineRegular, IconCopyOutlineRegular, MarkdownText, MenuSurface, Tooltip, useAnchoredPosition, useDismissOnOutsidePointer, writeClipboard } from '@deepseek-ai/dsh-client-ui-primitives'
 import type { TranslateNS } from '@deepseek-ai/dsh-client-ui-slots'
 import { withoutRemoteImages } from './markdown.ts'
 import css from './PersonalChat.module.css'
@@ -26,12 +27,13 @@ export function ActionButton({ label, onClick, disabled, pressed, children }: { 
   </Tooltip>
 }
 
+/** Copies `text`, and confirms only a copy the clipboard accepted. */
 export function CopyButton({ text, t }: { text: string; t: T }) {
   const [copied, setCopied] = useState(false)
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   useEffect(() => () => clearTimeout(timer.current), [])
   return <ActionButton label={t(copied ? 'copied' : 'copy')} onClick={() => {
-    void writeClipboard(text).then(() => { setCopied(true); clearTimeout(timer.current); timer.current = setTimeout(() => setCopied(false), 1500) })
+    void writeClipboard(text).then(accepted => { if (!accepted) return; setCopied(true); clearTimeout(timer.current); timer.current = setTimeout(() => setCopied(false), 1500) })
   }}>{copied ? <IconCheckOutlineRegular size={18} /> : <IconCopyOutlineRegular size={18} />}</ActionButton>
 }
 
@@ -54,8 +56,63 @@ export function UserBubble({ text, time }: { text: string; time?: number }) {
   return time === undefined ? content : <Tooltip label={() => new Date(time).toLocaleString()} side="bottom" delayMs={600} portal>{content}</Tooltip>
 }
 
-/** @returns a renderer for assistant Markdown with remote images shown as links. */
+/** How long the inline-code copy control waits for the pointer to cross to it before it goes. */
+const INLINE_COPY_GRACE_MS = 200
+/** @returns the inline code `target` sits in; code in a block, a link or a control keeps its own behavior. */
+function inlineCode(target: EventTarget | null): HTMLElement | undefined {
+  const code = target instanceof Element ? target.closest('code') : null
+  return code && !code.closest('pre, a, button') && !code.querySelector('a, button') ? code : undefined
+}
+
+/** A copy control above the end of one piece of inline code; a press outside both closes it. */
+function InlineCodeCopy({ code, onEnter, onLeave, onClose, t }: { code: HTMLElement; onEnter: () => void; onLeave: (event: PointerEvent) => void; onClose: () => void; t: T }) {
+  const anchor = useRef<HTMLElement | null>(code)
+  const panel = useRef<HTMLDivElement>(null)
+  const position = useAnchoredPosition({ open: true, anchorRef: anchor, panelRef: panel, side: 'top', align: 'end', gap: 4, margin: 8 })
+  useDismissOnOutsidePointer(anchor, true, open => { if (!open) onClose() }, panel)
+  return createPortal(<MenuSurface ref={panel} compact className={css.inlineCopy} style={position ?? { visibility: 'hidden' }} onPointerEnter={onEnter} onPointerLeave={onLeave}>
+    <CopyButton text={code.textContent ?? ''} t={t} />
+  </MenuSurface>, document.body)
+}
+
+/**
+ * Assistant Markdown with a copy control for the inline code under the pointer, as code blocks have their own.
+ * A touch keeps the control until the next press elsewhere or a change of `source`, the Markdown drawn. A streaming
+ * reply offers none, since its last blocks are redrawn as text arrives.
+ */
+function MarkdownBody({ source, streaming, t, children }: { source: string; streaming: boolean; t: T; children: ReactNode }) {
+  // The control remounts for each piece, so it is placed from that piece. It reads the piece's text while
+  // rendering, before new Markdown is committed, so new Markdown drops it in the same render.
+  const [hovered, setHovered] = useState<{ readonly code: HTMLElement; readonly key: number }>()
+  const [drawn, setDrawn] = useState(source)
+  if (drawn !== source) { setDrawn(source); setHovered(undefined) }
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
+  const cancel = () => { clearTimeout(timer.current) }
+  const leave = (event: PointerEvent) => {
+    if (event.pointerType === 'touch') return
+    cancel()
+    timer.current = setTimeout(() => { setHovered(undefined) }, INLINE_COPY_GRACE_MS)
+  }
+  useEffect(() => cancel, [])
+  useEffect(() => { if (streaming) setHovered(undefined) }, [streaming])
+  return <div className={css.markdown}
+    onPointerOver={event => {
+      const code = streaming ? undefined : inlineCode(event.target)
+      if (!code) return
+      cancel()
+      setHovered(current => current?.code === code ? current : { code, key: (current?.key ?? 0) + 1 })
+    }}
+    onPointerOut={event => {
+      const code = hovered?.code
+      if (code && inlineCode(event.target) === code && !(event.relatedTarget instanceof Node && code.contains(event.relatedTarget))) leave(event)
+    }}>
+    {children}
+    {hovered && <InlineCodeCopy key={hovered.key} code={hovered.code} onEnter={cancel} onLeave={leave} onClose={() => { setHovered(undefined) }} t={t} />}
+  </div>
+}
+
+/** @returns a renderer for assistant Markdown with remote images shown as links and copyable inline code. */
 export function useMarkdown(t: T): (text: string, streaming?: boolean) => ReactNode {
   const labels = useMemo(() => ({ code: { copyLabel: t('copy'), copiedLabel: t('copied') }, footnotes: t('footnotes') }), [t])
-  return (text, streaming = false) => <div className={css.markdown}><MarkdownText text={withoutRemoteImages(text, t('externalImage'), streaming)} streaming={streaming} labels={labels} /></div>
+  return (text, streaming = false) => <MarkdownBody source={text} streaming={streaming} t={t}><MarkdownText text={withoutRemoteImages(text, t('externalImage'), streaming)} streaming={streaming} labels={labels} /></MarkdownBody>
 }

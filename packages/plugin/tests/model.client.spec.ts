@@ -246,4 +246,44 @@ describe('starting a chat and choosing a route', () => {
     await model.run(() => model.create(false))
     expect(model.state.getSnapshot().selectedModel).toEqual({ provider: 'fixture', model: 'think', effort: 'low' })
   })
+  it('switches the empty chat on screen to temporary and back without replacing it, and refuses once it is saved', async () => {
+    const { model, creates } = setup()
+    await model.start()
+    await model.run(() => model.create(false))
+    const navigation = model.state.getSnapshot().navigation
+    expect(await model.run(() => model.setTemporary(true))).toBe(true)
+    expect(model.state.getSnapshot()).toMatchObject({ draftTemporary: true, navigation, memory: undefined })
+    expect(await model.run(() => model.setTemporary(false))).toBe(true)
+    expect(model.state.getSnapshot()).toMatchObject({ draftTemporary: false, navigation, memory })
+    expect(await model.run(() => model.setTemporary(true))).toBe(true)
+    expect(await model.run(() => model.send('secret', []))).toBe(true)
+    expect(creates).toEqual([{ temporary: true }])
+    expect(await model.run(() => model.setTemporary(false))).toBe(false)
+    expect(model.state.getSnapshot().detail?.conversation.temporary).toBe(true)
+  })
+})
+
+describe('insecure origin', () => {
+  // Plain HTTP on a LAN or tailnet host is not a secure context, so the browser has no crypto.randomUUID.
+  afterEach(() => vi.unstubAllGlobals())
+  it('sends and regenerates when the browser has no crypto.randomUUID', async () => {
+    vi.stubGlobal('crypto', { getRandomValues: globalThis.crypto.getRandomValues.bind(globalThis.crypto) })
+    const detail: ConversationDetail = { ...initial, conversation: { ...initial.conversation, archiveRevisions: [], selectedArchive: undefined, branches: [{ id: branchId, messageIds: [], createdAt: 1 }], selectedBranchId: branchId } }
+    const requestIds: string[] = []
+    const api = {
+      limits: async () => ({ uploadBytes: 1000, attachmentBytes: 1000, profileBytes: 1000 }),
+      models: async () => [route], list: async () => [detail.conversation], get: async () => detail, memoryState: async () => memory,
+      async *follow(signal: AbortSignal): AsyncIterable<PersonalChange> { await wait(signal) },
+      async *followConversation(_request: unknown, signal: AbortSignal): AsyncIterable<ChatUpdate> { yield { kind: 'snapshot', detail }; await wait(signal) },
+      send: async (request: Parameters<PersonalChatOperations['send']>[0]) => { requestIds.push(request.requestId); return detail },
+      branch: async (request: Parameters<PersonalChatOperations['branch']>[0]) => { requestIds.push(request.requestId); return detail },
+    } as PersonalChatOperations
+    const model = new PersonalModel(api); models.push(model)
+    await model.start(); await model.open(id)
+    const failure = async (action: () => Promise<void>) => await model.run(action) ? undefined : model.state.getSnapshot().notice?.detail
+    expect(await failure(() => model.send('hello', []))).toBeUndefined()
+    expect(await failure(() => model.branch('user-message', 'regenerate'))).toBeUndefined()
+    const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/
+    expect(requestIds).toEqual([expect.stringMatching(uuid), expect.stringMatching(uuid)])
+  })
 })

@@ -1,12 +1,12 @@
 /** Personal Chat product copy. */
 /** Simplified Chinese copy and locale key owner. */
 export const zh = {
-  artifactVersion: '产物 · 版本 {version}', inputFile: '输入原件',
+  artifactVersion: '产物 · 版本 {version}', artifactWorking: '产物 · 版本 {version} · 修改中', inputFile: '输入原件',
   replaces: '将替换', stop: '停止生成', noModels: '请先在 Harness 中配置模型', removeAttachment: '移除附件', uploadFailed: '附件上传失败', officeNeeded: '未安装办公扩展，助手读不了', copy: '复制', copied: '已复制', footnotes: '注释', externalImage: '外部图片链接', replyError: '回复未完成：{reason}', replyTruncated: '回复达到输出上限，内容不完整。发送“继续”可让模型接着写', download: '下载文件', fileLimit: '文件超过允许的大小',
   messagePlaceholder: '询问任何问题',
   groupPinned: '置顶', groupToday: '今天', groupYesterday: '昨天', groupWeek: '7 天内', groupRecent: '30 天内', groupRunning: '进行中', groupWaiting: '等你处理', groupReplied: '有新回复', groupRest: '其余',
   listOrder: '排序', orderTime: '按时间', orderActivity: '按状态', activityRunning: '正在回复', activityWaiting: '等你处理', activityReplied: '有新回复',
-  panel: '聊天', work: '工作', newChat: '新聊天', temporary: '临时聊天', closeTemporary: '结束临时聊天',
+  panel: '聊天', work: '工作', newChat: '新聊天', newChatBusy: '聊天正在处理上一个操作', temporary: '临时聊天', closeTemporary: '结束临时聊天',
   temporaryNotice: '不保存本地历史，不读取或写入长期记忆',   history: '聊天记录', search: '搜索聊天标题和内容', noResults: '没有找到聊天', archived: '已归档',
   previewFile: '预览', exportPdf: '导出 PDF', worksheet: '工作表', previewPages: '共 {total} 页，这里显示前 {shown} 页', previewClipped: '工作表较大，这里显示 {range}', previewFonts: '缺少字体，实际显示可能不同：{fonts}',
   pin: '置顶聊天', unpin: '取消置顶', pinned: '已置顶', exportMarkdown: '导出 Markdown', roleUser: '你', roleAssistant: '助手',
@@ -48,7 +48,7 @@ export const zh = {
   approvalTitle: '要在 GitHub 上执行这个操作吗？', riskLow: '低风险', riskHigh: '高风险', approvalDetails: '将发送的内容', allow: '允许', decline: '拒绝',
   attachments: '待发送的文件', uploading: '正在上传', dropTitle: '添加任意内容', dropBody: '将任意文件拖放到此处，添加到对话中',
   kindPdf: 'PDF', kindDocument: '文档', kindSpreadsheet: '电子表格', kindPresentation: '演示文稿', kindImage: '图片', kindFile: '文件',
-  chooseModel: '选择模型', historyImages: '此聊天含有图片，这个模型无法读取', imageMismatch: '这个模型无法读取图片。', switchModel: '切换到 {name}',
+  chooseModel: '选择模型', historyImages: '此聊天含有图片，这个模型无法读取', imageMismatch: '这个模型无法读取图片。', switchModel: '切换到 {name}', inlineRoute: '内联路由',
   effortTitle: '思考强度', effortReset: '恢复默认强度', effortOff: '不思考', effortMinimal: '极少', effortLow: '低', effortMedium: '中', effortHigh: '高', effortXhigh: '超高', effortMax: '最高',
   thinkingFor: '正在思考 {seconds} 秒', thoughtFor: '已思考 {seconds} 秒', thought: '已思考',
   todoTitle: '待办事项', todoProgress: '已完成 {done}/{total} 个步骤', todoDone: '已完成 {count} 个步骤', todoStopped: '已停止 · 已完成 {done}/{total} 个步骤', todoCompleted: '已完成', todoCurrent: '进行中', todoPending: '未开始',
@@ -62,12 +62,12 @@ export const zh = {
 export type PersonalChatKey = keyof typeof zh
 /** English copy, checked against the Chinese key set. */
 export const en = {
-  artifactVersion: 'Artifact · version {version}', inputFile: 'Original input',
+  artifactVersion: 'Artifact · version {version}', artifactWorking: 'Artifact · version {version} · in progress', inputFile: 'Original input',
   replaces: 'Replaces', stop: 'Stop', noModels: 'Configure a model in Harness first', removeAttachment: 'Remove attachment', uploadFailed: 'Attachment upload failed', officeNeeded: 'Office extension not installed, so the assistant can’t read it', copy: 'Copy', copied: 'Copied', footnotes: 'Footnotes', externalImage: 'External image link', replyError: 'Reply did not finish: {reason}', replyTruncated: 'The reply hit the output limit and is incomplete. Send "continue" to pick it up.', download: 'Download file', fileLimit: 'File exceeds the allowed size',
   messagePlaceholder: 'Ask anything',
   groupPinned: 'Pinned', groupToday: 'Today', groupYesterday: 'Yesterday', groupWeek: 'Previous 7 days', groupRecent: 'Previous 30 days', groupRunning: 'Running', groupWaiting: 'Waiting for you', groupReplied: 'New replies', groupRest: 'Others',
   listOrder: 'Sort chats', orderTime: 'By time', orderActivity: 'By activity', activityRunning: 'Replying', activityWaiting: 'Waiting for you', activityReplied: 'New reply',
-  panel: 'Chat', work: 'Work', newChat: 'New chat', temporary: 'Temporary chat', closeTemporary: 'End temporary chat',
+  panel: 'Chat', work: 'Work', newChat: 'New chat', newChatBusy: 'Chat is still finishing the last action', temporary: 'Temporary chat', closeTemporary: 'End temporary chat',
   temporaryNotice: 'No local history or long-term memory access',   history: 'Chat history', search: 'Search chat titles and messages', noResults: 'No chats found', archived: 'Archived',
   previewFile: 'Preview', exportPdf: 'Export PDF', worksheet: 'Worksheet', previewPages: 'Showing the first {shown} of {total} pages', previewClipped: 'This worksheet is large; showing {range}', previewFonts: 'Missing fonts, so it may look different: {fonts}',
   pin: 'Pin chat', unpin: 'Unpin chat', pinned: 'Pinned', exportMarkdown: 'Export Markdown', roleUser: 'You', roleAssistant: 'Assistant',
@@ -109,7 +109,7 @@ export const en = {
   approvalTitle: 'Run this on GitHub?', riskLow: 'Low risk', riskHigh: 'High risk', approvalDetails: 'What will be sent', allow: 'Allow', decline: 'Decline',
   attachments: 'Files to send', uploading: 'Uploading', dropTitle: 'Add anything', dropBody: 'Drop any file here to add it to the conversation',
   kindPdf: 'PDF', kindDocument: 'Document', kindSpreadsheet: 'Spreadsheet', kindPresentation: 'Presentation', kindImage: 'Image', kindFile: 'File',
-  chooseModel: 'Select model', historyImages: 'This chat has images this model can’t read', imageMismatch: 'This model can’t read images.', switchModel: 'Switch to {name}',
+  chooseModel: 'Select model', historyImages: 'This chat has images this model can’t read', imageMismatch: 'This model can’t read images.', switchModel: 'Switch to {name}', inlineRoute: 'Inline route',
   effortTitle: 'Reasoning effort', effortReset: 'Reset to default effort', effortOff: 'Off', effortMinimal: 'Minimal', effortLow: 'Low', effortMedium: 'Medium', effortHigh: 'High', effortXhigh: 'Extra high', effortMax: 'Max',
   thinkingFor: 'Thinking for {seconds}s', thoughtFor: 'Thought for {seconds}s', thought: 'Thought',
   todoTitle: 'To-do list', todoProgress: '{done} of {total} steps done', todoDone: '{count} steps completed', todoStopped: 'Stopped · {done} of {total} steps done', todoCompleted: 'Done', todoCurrent: 'In progress', todoPending: 'Not started',
