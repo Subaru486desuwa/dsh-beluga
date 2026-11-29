@@ -1,16 +1,102 @@
+<div align="center">
+
+<img src="docs/assets/readme/logo.png" width="112" alt="Beluga 标志：蓝色圆角方块上的白鲸">
+
 # 白鲸 Beluga
 
-DeepSeek Harness 的个人 Chat 插件，名字来自最爱“说话”的鲸鱼之一。
+**DeepSeek Harness 的个人 Chat 插件。**<br>
+带上你的 ChatGPT 历史，记忆由你亲自审核；聊天变成任务时，一键交给 Work。
 
-[English](README.md)
+[![License: MIT](https://img.shields.io/badge/license-MIT-4D6BFE.svg)](LICENSE)
+[![DeepSeek Harness](https://img.shields.io/badge/DeepSeek%20Harness-%E2%89%A50.2.1--rc.3%20%3C0.3-0B1B3A.svg)](#兼容性)
+[![Node](https://img.shields.io/badge/node-%E2%89%A524.9-339933.svg?logo=node.js&logoColor=white)](#兼容性)
+[![Status](https://img.shields.io/badge/status-pre--release%200.1.0-F5A623.svg)](#路线图)
+[![GitHub stars](https://img.shields.io/github/stars/Subaru486desuwa/dsh-beluga?style=flat&color=4D6BFE)](https://github.com/Subaru486desuwa/dsh-beluga/stargazers)
 
-用一个插件，在 Harness 的 Work 旁增加个人 Chat、ChatGPT 历史导入、用户画像和可控记忆。Chat 不要求选择仓库，也不会把个人聊天伪装成 Work 执行记录。
+[快速开始](#快速开始) · [功能](#功能) · [隐私](#隐私与数据) · [使用指南](docs/USER_GUIDE.zh.md) · [路线图](#路线图) · [English](README.md)
 
-Chat 插件基础安装仅提供 **Chat 与 Memory**（含历史导入等已有能力）。**Word／PPT／Excel 办公扩展推荐但不预装**：必须由用户明确同意后，单独下载并启用 `dsh-beluga-office`。GitHub 应用同样是单独安装的可选扩展 `dsh-beluga-github`。基础包不依赖这两个扩展，也不包含它们的库；模型和上传文件均不能触发自动安装。
+<img src="docs/assets/readme/hero.webp" width="100%" alt="白鲸在漂浮的聊天、记忆、文档和表格卡片之间游动">
 
-## 从源码构建
+</div>
 
-目前还没有发布好的 tarball 或 npm 包，需要用 Node 24.9+ 和 pnpm 自行构建：
+## 为什么选择 Beluga
+
+DeepSeek Harness 为 **Work** 而生：Agent 会话绑定 workspace、工具和仓库。但多数对话用不到这些。Beluga 以一个可安装插件的形式在 Work 旁增加 **Chat**，自带历史、记忆和设置，不修改 Harness。
+
+- **不需要仓库。** 打开 Chat 直接聊。聊天不会伪装成 Work 会话，Work 也保留自己的会话和工具。
+- **历史随你迁移。** 导入 ChatGPT 官方导出，查看每一个分支，在任意对话的原处继续聊。
+- **记忆可审计。** 敏感、推断或冲突的记忆等你确认才保存。每条已保存的事实都能纠正、忘记或撤销。
+- **默认本地存储。** 聊天、记忆和文件保存在 Harness 目录下的私有 SQLite 数据库里。临时聊天完全不落盘。
+- **扩展由你决定。** 办公和 GitHub 是独立的包，只在你同意后安装。模型和上传文件都不能安装它们。
+
+## 功能
+
+<table>
+<tr>
+<td width="50%" valign="top">
+<img src="docs/assets/readme/feature-conversations.webp" alt="白鲸面前是一棵分叉的聊天气泡树">
+
+### 可分支的对话
+
+- 流式回复，支持停止、复制、编辑和重新生成；旧分支随时可选。
+- 长对话的完整历史始终可见；较早的轮次在后台压缩，之后的回复仍然记得。
+- 回复下方列出来源：网页、用到的已保存记忆、过去的聊天和读过的 Work 会话。
+- 可上传文本、可提取文字的 PDF，以及经内联路由处理的图片。
+</td>
+<td width="50%" valign="top">
+<img src="docs/assets/readme/feature-import.webp" alt="白鲸把对话从压缩包里拉出来，整理成打勾的一摞">
+
+### 带上你的 ChatGPT 历史
+
+- 导入官方 ZIP 或对话 JSON；浏览器只上传其中的对话 JSON，媒体留在本机。
+- 保留原始 JSON、角色、时间和完整分支图，任意分支都能查看。
+- 重复导入自动跳过，变化的对话保存为新修订，每个批次都能撤销。
+- 可在任意导入分支下继续聊；模型拿到的是有大小上限、明确标为不可信的快照。
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+<img src="docs/assets/readme/feature-memory.webp" alt="白鲸旁边是带批准和拒绝按钮的审核面板与一把锁">
+
+### 由你掌控的记忆
+
+- 自定义指令、已保存的记忆和记忆摘要，都在 **设置 → 个性化**。
+- 只有范围很窄的低风险偏好会自动保存，其余都在提出它的回复下方等你审核。
+- 记忆摘要只记录你说出或确认的内容，不把代写的稿件、粘贴的文字或角色扮演当作你的观点。可手动编辑，也可恢复上一版。
+- 忘记一条记忆后，Beluga 不会再从旧证据把它学回来。
+</td>
+<td width="50%" valign="top">
+<img src="docs/assets/readme/feature-extensions.webp" alt="白鲸旁边是文档、表格、幻灯片和代码四个扩展方块，其中两个已开启">
+
+### 办公与 GitHub，按需启用
+
+- **办公扩展：** 读取 DOCX、XLSX、PPTX 及旧版 DOC、XLS、PPT；生成和修改 Word，可选修订痕迹；编辑带原生图表、公式自动重算的工作簿；用 8 种版式生成 16:9 演示文稿；在本机预览并导出 PDF。
+- **GitHub 扩展：** 通过 GitHub 官方 MCP 服务分拣拉取请求和议题、查看 Actions 日志、评论、建分支、开拉取请求和合并。改动默认等你点 **允许**。
+- 办公文件每次修改都生成新版本并保留原件。
+</td>
+</tr>
+</table>
+
+### 更多能力
+
+| 功能 | 说明 |
+|---|---|
+| **临时聊天** | 消息和文件只在内存里，不进历史，不读写任何记忆，离开即关闭。 |
+| **与 Work 互通** | 可选开关：让 Work 查询你的已保存记忆，或让 Chat 读取你勾选的 workspace 中的 Work 会话。两者默认关闭。 |
+| **交给 Work** | 把聊天写成任务简述，预填到新 Work 会话的输入框，由你检查后发送。Chat 从不自己发送。 |
+| **联网搜索** | Harness 配置了网页服务时，问题需要就自动搜索；也可改为只在你标记的消息中搜索。 |
+| **整理** | 置顶、搜索（含已归档）、重命名、归档、删除、导出 Markdown，列表可按日期或按待处理状态排序。 |
+| **自动标题** | 根据第一轮对话命名一次；你改过的名字会保留。 |
+| **朗读** | 只使用设备上的语音，不把文本发给语音服务。 |
+
+## 快速开始
+
+> [!NOTE]
+> Beluga 0.1.0 是预发布版，尚未发布到 npm 或插件市场，需要从源码构建 tarball。
+
+**环境要求：** DeepSeek Harness 0.2.1-rc.3 或之后的 0.2 版本、Node.js 24.9+、pnpm。
+
+**1. 构建**
 
 ```sh
 git clone https://github.com/Subaru486desuwa/dsh-beluga.git
@@ -20,129 +106,138 @@ pnpm run build
 pnpm run pack
 ```
 
-tarball 生成在 `dist/`，下面的命令请换成对应路径。
-
-## 安装构建好的插件
-
-目标版本：**未修改的 DSH 0.2.1-rc.3 或之后的 0.2 版本**（`engines.dsh` 为 `>=0.2.1-rc.3 <0.3.0`；已在 0.2.1-rc.3 和 0.2.2-alpha.2 构建上验证），Node **24.9+**。当前是发布前候选版，尚未发布到 npm 或公共插件市场。
-
-将构建好的 tarball 安装到所选 **web** profile，再重启该 profile：
+**2. 安装到 web profile 并启动**
 
 ```sh
-dsh plugin --profile web add ./dsh-beluga-0.1.0.tgz
+dsh plugin --profile web add ./dist/dsh-beluga-0.1.0.tgz
 dsh --profile web
 ```
 
-从 Harness 侧栏打开 **Chat** 即可聊天。聊天左上角显示聊天标题：第一次回复后，模型会根据第一轮对话写一个简短标题，只写一次，你改过名就不会再改，之前的聊天保留原标题（`autoTitles` 可关闭）。输入框右侧的按钮显示所用模型和思考强度：点开后拖动滑条调整强度，点模型名换模型；模型列表按提供方分组，只由内联路由提供的模型列在最后。处于 Chat 时，侧栏原本显示工作区列表的位置改为显示你的聊天：置顶的在最上面，其余按日期分组，也可以在排序菜单里改为按状态排列（进行中、等你处理、有新回复）。转圈表示正在回复，圆圈表示在等你处理（等你批准操作，或有待确认的记忆），圆点表示回复是在你没打开这个聊天时完成的。搜索也能找到已归档的聊天，并标出“已归档”。列表底部的 **设置** 打开一个对话框，分为通用、个性化、应用和数据管理。Harness 启动后打开 Chat，Chat 下方的 **Work** 行返回原工作界面，保留原先选中的工作会话；在插件配置中设置 `startMode: work` 可改为启动时打开 Work。打开插件页等其他 Harness 页面时保持当前模式。如果 Harness 提供侧栏主操作，处于 Chat 时顶部按钮、Ctrl/Cmd+N、macOS 标题栏按钮和品牌标志都改为“新聊天”，列表里不再重复；在 0.2.1-rc.3 上，顶部按钮仍显示 New Session，但打开 Chat 页面时，它以及 Ctrl/Cmd+N、macOS 标题栏按钮和品牌标志都新建聊天，列表里不再重复“新聊天”；在其他页面上它们新建 Work 会话。不想留下记录时，点空白新聊天右上角的虚线气泡按钮开启 **临时聊天**。插件只增加自己的配置项，不替换官方模块、不修改 Harness 的文件；在 0.2.1-rc.3 上，它在 Chat 页面打开时接管 New Session 的调用（ADR 0005）。
+**3. 开始聊天。** Harness 启动后打开 **Chat**。点输入框旁的按钮选择模型即可开始；侧栏的 **Work** 行随时回到 Work。
 
-## 聊天与文件
-
-- 流式回复、停止、复制；编辑用户消息或重新生成回复时保留旧分支。指向回复里的行内代码会出现只复制这段代码的按钮，代码块仍用自己的复制按钮。
-- 长对话的完整历史始终可见。聊天超出一次模型请求能带的量时（`maxContextBytes`，默认 512 KiB，上下文窗口更小的模型会更少），先不带较早的工具结果，再由模型在后台把最早几轮压缩成摘要，之后的回复仍然知道这些内容。
-- 搜索标题和正文，重命名、归档、删除聊天及其附件。归档只是把聊天从列表里隐藏：搜索仍能找到，模型仍能搜到，也仍会写进记忆摘要；删除才会让 Beluga 忘记它。已归档的聊天在 **设置 → 数据管理** 里打开、取消归档或删除。
-- 置顶聊天；把聊天导出为 Markdown。工具输出和推理内容不会导出。
-- 回复下方列出它的来源：参考的网页、用到的已保存记忆、搜到的过去聊天（点击打开）、读过的 Work 会话（点击在 Work 中打开）。记忆摘要和自定义指令每次都会带上，不逐条列出。朗读只使用设备上的语音，没有本机语音时会提示，不会把文本发给语音服务。
-- 上传文本、可提取文字的 PDF 和图片；扫描 PDF 需要先在外部 OCR。图片需要下方的独立内联模型配置。
-- 用户安装办公扩展后：DOCX／XLSX／PPTX 支持结构化读取，工作表可按区域读取；Office 97–2003 的 DOC／XLS／PPT 先转换为对应的新格式再读取，修改后的新版本保存为新格式，临时聊天因不落盘无法转换，读不了这些旧格式；Office 文件可在本机预览和导出 PDF；可生成带列表、表格、图表、目录、页码和中文字体的 Word；可定点修改任意 DOCX（含上传文件，可选修订痕迹）并填充 `{{名称}}` 模板；可新建 Excel，定点修改任意 XLSX（含上传文件），其他内容不变；两者都能加入引用单元格、随数据更新的原生柱状图、条形图、折线图和饼图；公式会重算并报告 `#REF!` 等错误；新建工作表打印时缩放为一页宽；可用封面、章节、要点、两栏、原生图表、表格、关键数字和图片 8 种固定版式生成 16:9 演示文稿，位置和字号由引擎决定，放不下的文字会报告，图片只取本聊天附加的 PNG 或 JPEG，保留演讲者备注。每次修改生成新版本并保留原件。Chat 不执行代码，拒绝会联网或启动程序的公式。临时聊天只在内存处理文件，没有预览、PDF、重算和版面检查。暂不能修改已有 PPTX。
-- Harness 配置了网页服务时，模型会在需要时自动搜索网页。可在 **设置 → 应用** 关闭自动使用，之后只有从 + 菜单选了 **网页搜索** 的消息才会搜索。Chat 不开放终端、任意文件系统或部署工具。
-
-## 导入 ChatGPT 历史
-
-打开 **设置 → 数据管理 → 导入 ChatGPT** → 选择官方 ZIP 或对话 JSON → 核对数量与警告 → **导入**。
-
-ZIP 可以远大于上传上限：浏览器只读取其中的对话 JSON（单个 `conversations.json`，或编号的 `conversations-000.json` 等分片）并上传这部分，媒体留在本机。
-
-保留原始 JSON、未知字段、角色、时间、完整 `mapping` 分支图和 `current_node`。可切换任意原分支查看。语音消息按其转写文字导入。原档案中的媒体引用会保留，但不导入 ZIP 内媒体文件，也不会自动下载外链图片。思考过程同样保留在原档案中，但不进入历史视图、Markdown 导出和模型上下文。重复内容跳过，变化的内容保存新修订；撤销导入只移除该批次的档案，不删除之后继续聊的内容。
-
-直接在所选历史分支下继续聊天。模型获得有大小上限、明确标注为不可信历史的上下文；被省略的节点会提示，完整原档案仍可查看。
-
-默认上限：上传 64 MiB（ZIP 按去掉媒体后计算）、解压后对话 JSON 256 MiB、10,000 条对话、总计 500,000 个节点、已存档案 512 MiB。遇到不支持或损坏的记录时，预览会整体拒绝，不悄悄丢弃。已用 2026 年 11 月的一份真实官方导出验收；仓库内测试数据仍全部为合成数据。其他导出可能有差异。
-
-## 个性化与记忆
-
-**设置 → 个性化** 管理自定义指令（关于你、回复偏好）、记忆开关、记忆摘要，以及已保存的记忆和待确认项。开关改动后立即保存。自定义指令不依赖关键词召回。只有范围很窄、能追溯到用户原话的低风险偏好可自动保存；敏感、推断和冲突信息需要确认。回复提出的记忆就地显示在这条回复下方：自动保存的可以撤销，待确认的可以保存或不保存，未处理前聊天在列表里显示为等你处理；其他聊天自动保存的记忆另有提示和撤销入口。纠正会替代旧事实，忘记会阻止从相同文本或旧证据自动重新学回。
-
-**记忆摘要** 是模型根据你的普通聊天写下的关于你的概述：聊天空闲后自动更新，两次自动更新至少间隔 6 小时，之后的普通聊天会把它当作背景。临时聊天和导入历史不会写进去。它只记录你自己说出或确认的内容；你让助手写的稿件、翻译和角色扮演、你粘贴的文字以及假设，都不会被当作你的观点。每次更新只改需要改的那几节，其余各节一字不动。在它的菜单里选 **编辑**，可以自己修改，或粘贴一份已有的摘要。保存时不经过模型，按原样写入，只会移除密钥、长串数字和邮箱地址。**恢复上一版** 可以撤销最近一次修改。
-
-可先预览再导入已保存记忆的文本／JSON，以及个人指令 Markdown。导入 `AGENTS.md` 时需检查内容是否属于个人范围；插件不会修改源文件或 Work 规则。不要导入凭据。对话 ZIP 不会自动还原 ChatGPT 单独的已保存记忆库。
-
-回复时，模型可以搜索你过去的聊天并引用片段，这些片段会发送给所选模型服务。可在个性化里关闭。临时聊天和导入的原始历史不会被搜索，已归档的聊天会：导入历史只有在续聊时才会发送给模型。忘记一条记忆不会删除记录它的聊天，模型仍可能从那段聊天里搜到；需要时请删除该聊天。
-
-## 与 Work 互通
-
-Chat 和 Work 默认互不读取。**设置 → 应用 → Work** 里有两个开关，可分别打开：
-
-- **让 Work 查询个人记忆**：每个 Work 会话的主 agent 会多一个只读工具 `personal_memory_lookup`，可以读取已保存的记忆和记忆摘要（可按关键词过滤），读不到自定义指令和“关于你”。subagent 或 PTC 代码中的调用会被拒绝。调用和结果像其他工具调用一样记在 Work 会话里。
-- **在聊天里读取 Work 记录**：勾选允许的 workspace 后，聊天模型可以按时间和关键词查找这些 workspace 中由你发起的 Work 会话，并读取你和 agent 说过的话；工具调用、推理和 Harness 插入的提示不会读出。每次查找最多读取最近 50 个会话（`maxWorkSessions`），不需要开启 Harness 的全文会话搜索。回复下方会列出读过的 Work 会话，点击即可在 Work 中打开。读到的内容只是工具输出：读过 Work 之后，这条回复不会再提议记忆，记忆摘要也会跳过助手随后说的话。
-
-在聊天菜单（临时聊天在标题栏）里点 **交给 Work**，选择一个 workspace 后，模型会根据这段聊天写一份任务简述（不带记忆和自定义指令），放进该 workspace 新 Work 会话的输入框，由你检查后发送；输入框里已有草稿时，简述会追加在后面。Chat 从不自己创建或发送 Work 会话。
-
-## 临时聊天
-
-在空白新聊天右上角点虚线气泡按钮开启；发送第一条消息或文件前，再点一次即可关闭，已输入的内容保留。消息和附件仅保留在内存，不读取／写入画像和长期记忆，不进入历史，也不保存浏览器草稿。离开页面即关闭；断线后无人查看的临时聊天按配置超时清理，默认 60 秒。宿主重启后不保留。
-
-所选模型服务仍会收到请求，适用其自身的数据保留政策。用户另装的 Harness 观察插件与操作系统转储不属于本插件的存储边界。文本调用不设置 Work `sessionId`，图片绕开宿主的持久上传流程。
-
-## 可选：内联图片模型
-
-文本复用 Harness 模型路由。图片需要一个接受内联图片的 OpenAI-compatible Chat Completions 接口，以及**已有 Harness 凭据引用**，不要在配置中写 API key。修改所选 profile 的 patch：
-
-```yaml
-- id: personal-chat
-  config:
-    dataDir: !!js dshHomePath('personal-chat')
-    inlineProvider:
-      baseURL: https://YOUR-PROVIDER.example/v1
-      credentialRef: YOUR_EXISTING_CREDENTIAL_REFERENCE
-      models:
-        - YOUR_IMAGE_MODEL
-        - id: MODEL_BEHIND_ANOTHER_KEY
-          credentialRef: ITS_CREDENTIAL_REFERENCE
-          provider: HARNESS_PROVIDER_ID
-```
-
-模型条目可单独写自己的 `baseURL` 或 `credentialRef`，其余条目沿用路由的值。内联路由服务的模型（例如 DeepSeek-V4.1-Flash）接管 Harness 列出的其中一项，沿用那一项的名称和思考强度：条目的 `provider` 写了哪个提供方 id，就接管那个提供方列出的一项；没写时接管唯一的一项。多个提供方都列出该模型而条目没写 `provider` 时，内联路由单独列在“内联路由”下，各提供方列出的那一项仍是各自的路由。另有可选路由服务同一模型时，模型按钮会同时显示提供方。选择带 **Inline images** 标记的模型。它使用提供商 API，不等同于 ChatGPT 网页订阅。rc.3 原生图片流程会落盘，因此这里采用独立内联路径。协议与载荷由本地 HTTP fixture 验证；具体真实提供商／模型组合仍需单独验收。
-
-## 数据与卸载
-
-插件数据在 `$DSH_HOME/personal-chat`：私有 SQLite 数据库及附件。备份时先停止该 profile。删除聊天会清理其历史和附件，但单独确认过的记忆仍保留，需要在 **设置 → 个性化** 里另行忘记。卸载不删除个人数据：
-
-新版本首次启动时会就地升级数据库，升级后旧版本插件无法读取，请先备份。
+**可选扩展。** 需要时再安装，装完重启该 profile：
 
 ```sh
-dsh plugin --profile web remove dsh-beluga
+dsh plugin --profile web add ./dist/dsh-beluga-office-0.1.0.tgz
+dsh plugin --profile web add ./dist/dsh-beluga-github-0.1.0.tgz
 ```
 
-多个 profile 同时运行时应使用不同 `dataDir`；写入锁会阻止多个实例共用同一数据库。
+图片输入、ChatGPT 导入、记忆设置和卸载见[使用指南](docs/USER_GUIDE.zh.md)。
 
-## 按需安装办公扩展
+## 包
 
-确认愿意下载办公依赖并启用文件处理后，再在已安装 Chat 的同一 profile 执行：
+| 包 | 提供 | 安装 | 说明 |
+|---|---|---|---|
+| `dsh-beluga` | Chat、记忆、ChatGPT 导入、临时聊天、与 Work 互通 | 必装 | 不依赖任何扩展，也不包含它们的库。 |
+| `dsh-beluga-office` | Word、Excel、PowerPoint 的读取、编辑、预览和 PDF 导出 | 可选 | 使用 Harness 自带的 LibreOffice 引擎，不额外下载大文件。 |
+| `dsh-beluga-github` | GitHub 拉取请求、议题、Actions 和仓库文件 | 可选 | 令牌只保存在 Harness 凭据库。 |
 
-```sh
-dsh plugin --profile web add ./dsh-beluga-office-0.1.0.tgz
+## 工作原理
+
+```mermaid
+flowchart LR
+  subgraph Browser["Harness Web 客户端"]
+    UI["Beluga Chat 界面<br/>侧栏、设置"]
+  end
+  subgraph Host["Harness 宿主"]
+    Turns["Beluga 回合循环"]
+    Mem["记忆与导入"]
+    DB[("私有 SQLite 存储<br/>$DSH_HOME/personal-chat")]
+    Route["Harness 模型路由"]
+    Office["dsh-beluga-office<br/>（可选）"]
+    GH["dsh-beluga-github<br/>（可选）"]
+    Work["Work 会话"]
+  end
+  Provider["你的模型服务"]
+  UI <-->|"插件传输"| Turns
+  Turns --> Mem --> DB
+  Turns --> Route --> Provider
+  Turns -.-> Office
+  Turns -.-> GH
+  Turns -.->|"可选互通"| Work
 ```
 
-重启该 profile 后生效。扩展直接使用 Harness 自带的引擎，不会再下载大文件。未安装时可保管和下载 Office 原件，但不会向模型提供办公生成或编辑工具。卸载办公扩展只停止处理能力，保留聊天、记忆和已有产物下载：
+Beluga 自己管理 Chat 的生命周期（历史、分支、附件、记忆和临时聊天），复用 Harness 公开的模型路由、插件传输和应用外壳（[ADR 0001](docs/adr/0001-plugin-owned-chat.md)）。它只增加自己的配置项，不替换官方插件，也不修改 Harness 的文件。
 
-```sh
-dsh plugin --profile web remove dsh-beluga-office
-```
+## 隐私与数据
 
-## 按需安装 GitHub 应用
+| 问题 | 回答 |
+|---|---|
+| 聊天存在哪里？ | `$DSH_HOME/personal-chat`：本机上的私有 SQLite 数据库和附件。 |
+| 哪些数据会离开本机？ | 发给你所选模型服务的请求，包括模型搜到的过去聊天片段；Harness 配置网页服务时的联网搜索；连接 GitHub 扩展后的 GitHub 调用。各服务适用自己的数据保留政策。 |
+| 临时聊天保留什么？ | 不落盘。消息和文件只在内存里，离开即丢弃。 |
+| Work 能读我的聊天吗？ | 只有你在 **设置 → 应用 → Work** 打开互通开关后才能。两个开关默认关闭。 |
+| 卸载后数据怎么办？ | 数据保留。如需删除，请自行删除 `personal-chat` 目录，详见[使用指南](docs/USER_GUIDE.zh.md#数据与卸载)。 |
 
-在已安装 Chat 的同一 profile 执行：
+仓库中的测试数据全部为合成数据。请勿提交个人导出、数据库或 API key。
 
-```sh
-dsh plugin --profile web add ./dsh-beluga-github-0.1.0.tgz
-```
+## 兼容性
 
-重启该 profile 后，在 Chat 的 **设置 → 应用** 连接账号：使用这台电脑的 GitHub CLI 登录，或粘贴细粒度令牌。Beluga 先向 GitHub 验证令牌，再只保存在 Harness 凭据库，不写入自己的数据库，也不会再显示。
+| 组件 | 支持范围 |
+|---|---|
+| DeepSeek Harness | `>=0.2.1-rc.3 <0.3.0`，未修改版本；已在 0.2.1-rc.3 和 0.2.2-alpha.2 构建上验证 |
+| Node.js | 24.9 或更高 |
+| Harness profile | **web** profile |
 
-- **在聊天里处理 GitHub：** 分拣拉取请求和议题，读取文件与审查，查看 Actions 运行及日志，评论、建分支、开拉取请求和合并。工具来自 GitHub 官方 MCP 服务；创建、复刻或删除整个仓库不提供。
-- **按需使用：** 消息需要时模型自动使用 GitHub；也可从 + 菜单为单条消息选择 **GitHub**。可在应用里关闭自动使用。
-- **改动默认先问你：** 卡片列出操作和将发送的内容，提供 **允许** 和 **拒绝**。应用里可改为低风险操作（评论、议题、分支和拉取请求）直接执行，或全部直接执行。读取从不询问；停止回合会结束等待且不执行。
+新版本首次启动时会就地升级数据库，升级后旧版本无法读取，升级前请备份 `$DSH_HOME/personal-chat`。
 
-GitHub 返回的内容和其他工具结果一样会发给所选模型提供方。先断开连接再执行 `dsh plugin --profile web remove dsh-beluga-github`，令牌才会一并删除；聊天保留。
+## 路线图
 
-这些包目前均未发布到公共市场；上述路径指自行构建或明确取得的 tarball。
+- [x] 支持分支、来源、长对话压缩和自动标题的聊天
+- [x] 支持修订与撤销的 ChatGPT 历史导入
+- [x] 需审核的记忆、记忆摘要和临时聊天
+- [x] 可选的 Work 互通与交给 Work
+- [x] 办公与 GitHub 扩展
+- [ ] 发布 npm 包并上架插件市场
+- [ ] Projects：聊天归组，带独立的文件、指令和记忆范围
+- [ ] 回复风格与语气个性化
+- [ ] 修改已有 PowerPoint 演示文稿
+- [ ] Canvas、文件库、深度研究和定时任务
+
+完整的对照与排期见 [docs/CHATGPT_PARITY.zh.md](docs/CHATGPT_PARITY.zh.md)。
+
+## 常见问题
+
+<details>
+<summary><b>需要 ChatGPT 订阅吗？</b></summary>
+
+不需要。导入读取的是你从 ChatGPT 下载的官方导出文件。回复来自 Harness 中配置的模型，图片输入经内联路由使用提供商 API。
+</details>
+
+<details>
+<summary><b>模型能自己安装办公或 GitHub 扩展吗？</b></summary>
+
+不能。扩展是独立的包，只能由你用 `dsh plugin add` 安装，模型和上传文件都无法触发。
+</details>
+
+<details>
+<summary><b>怎样让 Beluga 忘掉某件事？</b></summary>
+
+在 **设置 → 个性化** 里忘记这条记忆；如果也不想让模型再从原聊天里搜到它，请删除那段聊天。归档只是把聊天从列表里隐藏。
+</details>
+
+<details>
+<summary><b>还能像以前一样用 Work 吗？</b></summary>
+
+可以。Work 的会话、workspace 和工具都不变。在插件配置中设置 `startMode: work`，Harness 启动时就打开 Work 而不是 Chat。
+</details>
+
+## 文档
+
+| 文档 | 内容 |
+|---|---|
+| [使用指南](docs/USER_GUIDE.zh.md) · [User guide](docs/USER_GUIDE.md) | 全部功能、设置、上限与默认值 |
+| [贡献指南](CONTRIBUTING.md)（英文） | 开发环境、隔离浏览器验收、发布 |
+| [架构决策](docs/adr/)（英文） | 为什么 Beluga 自管 Chat、图片走内联路由、只通过可选工具与 Work 互通 |
+| [术语表](GLOSSARY.md) | 聊天、回合、产物、记忆摘要等领域术语 |
+| [验收记录](docs/ACCEPTANCE.md)（英文） | 发布候选版的检查项与证据 |
+
+## 参与贡献
+
+欢迎提交 Issue 和 Pull Request。提交前请先阅读 [CONTRIBUTING.md](CONTRIBUTING.md)：其中说明了构建、测试、在全新 `DSH_HOME` 中的隔离验收，以及让扩展不进入基础包的规则。
+
+## 许可证
+
+[MIT](LICENSE) © dsh-beluga contributors.
+
+Beluga 是社区插件，与 DeepSeek、OpenAI 无隶属或背书关系；ChatGPT 是 OpenAI 的商标。README 配图由 AI 图像模型生成（[说明](docs/assets/readme/README.md)）。
