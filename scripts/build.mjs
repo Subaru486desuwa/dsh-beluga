@@ -10,9 +10,9 @@ const root = fileURLToPath(new URL('..', import.meta.url))
 const pkg = join(root, 'packages/plugin')
 const manifest = JSON.parse(await readFile(join(pkg, 'package.json'), 'utf8'))
 await mkdir(join(pkg, 'lib'), { recursive: true })
-// rc.3 recognizes Remote decorators only in registered protocol packages. Register
-// the installed, pinned SDK declarations in the analyzer's public inventory; no
-// copied declarations, permissive codecs, or runtime Harness patches are used.
+// The pinned Typert generator recognizes Remote decorators only in registered protocol
+// packages. Register the installed, pinned SDK declarations in the analyzer's public
+// inventory; no copied declarations, permissive codecs, or runtime Harness patches are used.
 const caches = new WorkspaceCaches()
 const analyzer = new WorkspaceAnalyzer({ root, faces: ['host'], packages: [manifest.name], caches })
 analyzer.discoverPackages()

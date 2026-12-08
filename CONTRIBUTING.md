@@ -9,7 +9,7 @@ pnpm test
 pnpm run pack
 ```
 
-The base tarball is `dist/dsh-beluga-0.1.0.tgz`; the separately installed extensions are `dist/dsh-beluga-office-0.1.0.tgz` and `dist/dsh-beluga-github-0.1.0.tgz`. Build generates strict Host/Client Remote codecs from authored types, compiles both faces, and bundles the public lazy-CJS browser entry. rc.3's Typert generator identifies protocol/brand/JSON declarations through a workspace inventory; the build registers the installed pinned SDK declarations through its public analyzer cache. No runtime host patch or copied SDK declaration is required.
+The base tarball is `dist/dsh-beluga-0.1.0.tgz`; the separately installed extensions are `dist/dsh-beluga-office-0.1.0.tgz` and `dist/dsh-beluga-github-0.1.0.tgz`. Build generates strict Host/Client Remote codecs from authored types, compiles both faces, and bundles the public lazy-CJS browser entry. The pinned Typert generator (0.2.2-rc.5, as 0.2.1-rc.3 before it) identifies protocol/brand/JSON declarations through a workspace inventory; the build registers the installed pinned SDK declarations through its public analyzer cache. No runtime host patch or copied SDK declaration is required.
 
 `tests/runtime.spec.ts` intentionally imports the built host artifact. Run `build` before the suite. Fixtures contain only synthetic data; never commit personal exports, database files, API keys or authenticated preview URLs.
 
