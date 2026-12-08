@@ -62,7 +62,7 @@ export function lookupRefusal(execution: Readonly<ToolExecution>, agents: AgentR
   if (execution.name !== MEMORY_LOOKUP) return undefined
   if (execution.parent !== undefined) return 'Personal memory can only be looked up by a direct tool call, not from code.'
   const agent = execution.agent
-  if (!agent || agent.session.header.origin === 'subagent' || !agents.roots().includes(agent)) return 'Only the main agent of a Work session can look up personal memory.'
+  if (!agent || agent.session.header.origin === 'subagent' || !agents.list().includes(agent)) return 'Only the main agent of a Work session can look up personal memory.'
   return undefined
 }
 

@@ -1,8 +1,9 @@
 /** Pieces a new turn and an imported message draw the same way. */
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
-import { IconCheckOutlineRegular, IconCopyOutlineRegular, MarkdownText, MenuSurface, Tooltip, useAnchoredPosition, useDismissOnOutsidePointer, writeClipboard, type MarkdownLabels } from '@deepseek-ai/dsh-client-ui-primitives'
+import { IconCheckOutlineRegular, IconCopyOutlineRegular, MarkdownText, MenuSurface, Tooltip, useDismissOnOutsidePointer, writeClipboard, type MarkdownLabels } from '@deepseek-ai/dsh-client-ui-primitives'
 import type { TranslateNS } from '@deepseek-ai/dsh-client-ui-slots'
+import { useAnchorStyle } from './anchor.ts'
 import { withoutRemoteImages } from './markdown.ts'
 import css from './PersonalChat.module.css'
 
@@ -68,9 +69,15 @@ function inlineCode(target: EventTarget | null): HTMLElement | undefined {
 function InlineCodeCopy({ code, onEnter, onLeave, onClose, t }: { code: HTMLElement; onEnter: () => void; onLeave: (event: PointerEvent) => void; onClose: () => void; t: T }) {
   const anchor = useRef<HTMLElement | null>(code)
   const panel = useRef<HTMLDivElement>(null)
-  const position = useAnchoredPosition({ open: true, anchorRef: anchor, panelRef: panel, side: 'top', align: 'end', gap: 4, margin: 8 })
+  const style = useAnchorStyle()
+  const name = style['--anchor']
+  // The code is Markdown output, which carries no class of ours, so it is named an anchor directly while the control shows.
+  useLayoutEffect(() => {
+    code.style.setProperty('anchor-name', name)
+    return () => { code.style.removeProperty('anchor-name') }
+  }, [code, name])
   useDismissOnOutsidePointer(anchor, true, open => { if (!open) onClose() }, panel)
-  return createPortal(<MenuSurface ref={panel} compact className={css.inlineCopy} style={position ?? { visibility: 'hidden' }} onPointerEnter={onEnter} onPointerLeave={onLeave}>
+  return createPortal(<MenuSurface ref={panel} compact className={css.inlineCopy} style={style} onPointerEnter={onEnter} onPointerLeave={onLeave}>
     <CopyButton text={code.textContent ?? ''} t={t} />
   </MenuSurface>, document.body)
 }

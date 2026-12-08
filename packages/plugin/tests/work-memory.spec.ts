@@ -22,14 +22,14 @@ describe('Memory Lookup for Work', () => {
   })
   it('answers only the main agent of a Work session calling it directly', () => {
     const root = agent()
-    const agents = { roots: () => [root] } as never
+    const agents = { list: () => [root] } as never
     expect(lookupRefusal(execution({ agent: root }), agents)).toBeUndefined()
     expect(lookupRefusal(execution({ name: 'bash', agent: agent() }), agents)).toBeUndefined()
     expect(lookupRefusal(execution({ agent: root, parent: {} }), agents)).toMatch(/not from code/u)
     expect(lookupRefusal(execution({}), agents)).toMatch(/main agent/u)
     expect(lookupRefusal(execution({ agent: agent() }), agents)).toMatch(/main agent/u)
     const resumed = agent('subagent')
-    expect(lookupRefusal(execution({ agent: resumed }), { roots: () => [resumed] } as never)).toMatch(/main agent/u)
+    expect(lookupRefusal(execution({ agent: resumed }), { list: () => [resumed] } as never)).toMatch(/main agent/u)
   })
   it('reads memories and the summary at each call, never anything else', async () => {
     const saved = vi.fn((query: string) => query ? [memory('Prefers tabs', 1)] : [memory('Prefers tabs', 1), memory('Lives in Shanghai', 2)])
@@ -47,7 +47,7 @@ describe('Memory Lookup for Work', () => {
     const tools = { register: vi.fn((definition: ToolDefinition) => { registered.set(definition.name, definition); return () => { registered.delete(definition.name) } }), guard: vi.fn((guard: unknown) => { guards.add(guard); return () => { guards.delete(guard) } }) }
     const ctx = new Context()
     ctx.provide('tools', tools as never)
-    ctx.provide('agents', { roots: () => [] } as never)
+    ctx.provide('agents', { list: () => [] } as never)
     let on = false
     const listeners = new Set<() => void>()
     const fiber = ctx.inject(['tools', 'agents'], scope => { offerMemoryLookup(scope, { saved: () => [], summary: () => '' }, 24000, () => on, listener => { listeners.add(listener); return () => { listeners.delete(listener) } }) })

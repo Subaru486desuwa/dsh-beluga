@@ -1,6 +1,6 @@
 /**
  * Stand-ins for the Harness primitives, which load only inside the Harness client.
- * Icons draw nothing; a menu lists its rows as buttons while open, marking the selected one checked; an anchored panel sits at the origin.
+ * Icons draw nothing; a menu lists its rows as buttons while open, marking the selected one checked.
  */
 import { vi } from 'vitest'
 import { forwardRef, type ButtonHTMLAttributes, type HTMLAttributes, type ReactElement, type ReactNode } from 'react'
@@ -15,7 +15,6 @@ const base: Record<string, unknown> = {
   Modal: ({ children, open, title, footer }: { children?: ReactNode; open: boolean; title: string; footer?: ReactNode }) => open ? <section aria-label={title}>{children}{footer}</section> : null,
   Menu,
   MenuSurface: forwardRef<HTMLDivElement, HTMLAttributes<HTMLDivElement>>((props, ref) => <div ref={ref} {...props} />),
-  useAnchoredPosition: () => ({ left: 0, top: 0 }),
   useDismissOnOutsidePointer: () => {},
   Tooltip: ({ children }: { children: ReactElement }) => children,
   TextShimmer: ({ children, active }: { children: ReactNode; active?: boolean }) => <span data-shimmer={active || undefined}>{children}</span>,

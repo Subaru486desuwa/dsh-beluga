@@ -2000,7 +2000,7 @@ function provideWork(app: Awaited<ReturnType<typeof setup>>) {
   const main = { session: { header: {} } }
   const work = fakeWork(workday())
   app.ctx.provide('tools', tools as never)
-  app.ctx.provide('agents', { roots: () => [main] } as never)
+  app.ctx.provide('agents', { list: () => [main] } as never)
   app.ctx.provide('sessionQuery', work.query as never)
   app.ctx.provide('workspaceRegistry', work.registry as never)
   return { registered, guards, main }

@@ -97,7 +97,7 @@ DeepSeek Harness is built for **Work**: agent sessions tied to a workspace, tool
 
 ## Install and uninstall
 
-> **Requirements:** unmodified DeepSeek Harness `>=0.2.1-rc.3 <0.3.0` (checked on 0.2.1-rc.3 and a 0.2.2-alpha.2 build), a **web** profile, Node.js 24.9+ and pnpm.
+> **Requirements:** unmodified DeepSeek Harness `>=0.2.1-rc.3 <0.3.0` (checked on 0.2.1-rc.3, a 0.2.2-alpha.2 build and 0.2.2-rc.5), a **web** profile, Node.js 24.9+ and pnpm.
 
 > [!NOTE]
 > Beluga 0.1.0 is a pre-release. It is not yet published to npm or a plugin market, so you build the tarballs from source.
