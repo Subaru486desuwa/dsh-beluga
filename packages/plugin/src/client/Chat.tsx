@@ -1,8 +1,8 @@
 /** A chat as turns: the person's message, then one reply with its thinking, to-do list, files, memory proposals and sources. */
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Button, IconCheckCircleFillRegular, IconChevronDownOutlineRegular, IconChevronLeftOutlineRegular, IconChevronRightOutlineRegular, IconCodeOutlineRegular, IconDeliverDocRegular, IconDownloadOutlineRegular, IconEditOutlineRegular, IconFullscreenOutlineRegular, IconGlobeOutlineRegular, IconPersonalizationOutlineRegular, IconRefreshOutlineRegular, IconSearchOutlineRegular, ImageLightbox, TextShimmer } from '@deepseek-ai/dsh-client-ui-primitives'
 import type { TranslateNS } from '@deepseek-ai/dsh-client-ui-slots'
-import type { ChatAttachment, ConversationDetail, LiveTurn, Memory, MemoryCandidate, MemoryState, PendingAction, TodoItem } from '../shared/types.ts'
+import type { ChatAttachment, LiveTurn, Memory, MemoryCandidate, MemoryState, PendingAction, TodoItem } from '../shared/types.ts'
 import type { PersonalState } from './model.ts'
 import type { PersonalCommands } from './contract.ts'
 import type { PersonalChatKey } from './locales.ts'
@@ -122,8 +122,8 @@ function FileView({ file, renderable, working = false, commands, t }: { file: Ch
   </div>
 }
 /** @param working - the reply that makes these files is still running, so they may change again. */
-function Files({ ids, detail, renderable, working, commands, t }: { ids: readonly string[]; detail: ConversationDetail; renderable: boolean; working?: boolean; commands: PersonalCommands; t: T }) {
-  const files = lastVersions([...new Set(ids)].map(id => detail.attachments.find(item => item.id === id)).filter(file => file !== undefined))
+function Files({ ids, attachments, renderable, working, commands, t }: { ids: readonly string[]; attachments: readonly ChatAttachment[]; renderable: boolean; working?: boolean; commands: PersonalCommands; t: T }) {
+  const files = lastVersions([...new Set(ids)].map(id => attachments.find(item => item.id === id)).filter(file => file !== undefined))
   return files.length ? <div className={css.files}>{files.map(file => <FileView key={file.artifact?.rootId ?? file.id} file={file} renderable={renderable} working={!!working} commands={commands} t={t} />)}</div> : null
 }
 
@@ -236,6 +236,54 @@ function withLive(turn: ChatTurn, live: LiveTurn): ShownTurn {
   return { ...turn, live, text: [turn.text, live.text.trim()].filter(Boolean).join('\n\n'), reasoning: [turn.reasoning, live.reasoning.trim()].filter(Boolean).join('\n\n') }
 }
 
+/**
+ * One turn of the thread. While a reply streams only the running turn's props change, so the turns
+ * before it are not drawn again for each delta.
+ * @param props.editing - the text in this turn's edit box, or undefined while it is not being edited.
+ * @param props.stopped - this is the latest turn and the chat ended with an error or a stop.
+ */
+const TurnView = memo(function TurnView({ turn, latest, versions, thinkingMs, since, editing, setEditing, attachments, renderable, locked, busy, stopped, memory, commands, t }: {
+  turn: ShownTurn; latest: boolean; versions: Variants | undefined; thinkingMs: number | undefined; since: number | undefined; editing: string | undefined
+  setEditing: (value: { id: string; text: string } | undefined) => void; attachments: readonly ChatAttachment[]; renderable: boolean; locked: boolean; busy: boolean; stopped: boolean
+  memory: MemoryState | undefined; commands: PersonalCommands; t: T
+}) {
+  const markdown = useMarkdown(t)
+  const running = !!turn.live
+  const reply = turn.replies.at(-1)
+  const thinkingNow = running && !!turn.live!.reasoning && !turn.live!.text && !turn.live!.tool
+  const approval = turn.live?.approval
+  const status = running && !approval && !turn.todos && !thinkingNow && !turn.live!.text ? turn.live!.tool ? t(toolStatus(turn.live!.tool)) : undefined : undefined
+  return <article className={css.turn} data-latest={latest || undefined}>
+    {turn.user && <div className={css.userTurn}>
+      <Files ids={turn.user.attachmentIds} attachments={attachments} renderable={renderable} commands={commands} t={t} />
+      {editing !== undefined ? <EditBox text={editing} busy={locked} t={t} onChange={text => { setEditing({ id: turn.user!.id, text }) }} onCancel={() => { setEditing(undefined) }} onSend={() => { void commands.branch(turn.user!.id, 'edit', editing).then(ok => { if (ok) setEditing(undefined) }) }} />
+        : turn.user.text && <UserBubble text={turn.user.text} time={turn.user.time} />}
+      {editing === undefined && <div className={css.userActions}>
+        {versions && !versions.onReply && <VersionSwitch variants={versions} disabled={locked} commands={commands} t={t} />}
+        {turn.user.text && <CopyButton text={turn.user.text} t={t} />}
+        <ActionButton label={t('edit')} disabled={locked} onClick={() => { setEditing({ id: turn.user!.id, text: turn.user!.text }) }}><IconEditOutlineRegular size={18} /></ActionButton>
+      </div>}
+    </div>}
+    {(reply || running || turn.attachmentIds.length > 0) && <div className={css.replyTurn}>
+      {(turn.reasoning || thinkingMs !== undefined || thinkingNow) && <ThinkingRow reasoning={turn.reasoning} t={t} {...thinkingMs === undefined ? {} : { ms: thinkingMs }} {...since === undefined ? {} : { since }} />}
+      {turn.todos && <TodoCard todos={turn.todos} running={running} stopped={stopped && !running} t={t} />}
+      {status && <p className={css.status}><TextShimmer active>{status}</TextShimmer></p>}
+      {approval && <ApprovalCard action={approval} busy={busy} commands={commands} t={t} />}
+      {running && !turn.text && !status && !approval && !thinkingNow && !turn.todos && <span className={css.pending} role="status" aria-label={t('loading')} />}
+      {turn.text && markdown(turn.text, running)}
+      <Files ids={turn.attachmentIds} attachments={attachments} renderable={renderable} working={running} commands={commands} t={t} />
+      <MemoryProposals turn={turn} memory={memory} busy={busy} commands={commands} t={t} />
+      <Sources turn={turn} memory={memory} commands={commands} t={t} />
+      {!running && reply && <div className={css.replyActions}>
+        {versions?.onReply && <VersionSwitch variants={versions} disabled={locked} commands={commands} t={t} />}
+        {turn.text && <CopyButton text={turn.text} t={t} />}
+        {turn.text && <ReadAloud text={turn.text} t={t} />}
+        {turn.user && <ActionButton label={t('regenerate')} disabled={locked} onClick={() => { void commands.branch(reply.id, 'regenerate') }}><IconRefreshOutlineRegular size={18} /></ActionButton>}
+      </div>}
+    </div>}
+  </article>
+})
+
 /** Live messages share one scroll region with whatever precedes them, so an imported history reads straight into its continuation. @param props - Authoritative state, commands and the content shown above the messages. @returns the scrolling thread with its scroll-to-bottom control. */
 export function ChatMessages({ state, commands, t, children }: { state: PersonalState; commands: PersonalCommands; t: T; children?: ReactNode }) {
   const detail = state.detail!
@@ -244,13 +292,13 @@ export function ChatMessages({ state, commands, t, children }: { state: Personal
   const following = useRef(true)
   const [atBottom, setAtBottom] = useState(true)
   const [editing, setEditing] = useState<{ id: string; text: string } | undefined>()
-  const markdown = useMarkdown(t)
   const renderable = state.limits?.office === true && !detail.conversation.temporary
   const live = detail.live
   const locked = state.busy || !!live
-  const turns: ShownTurn[] = turnsOf(detail.messages)
-  if (live && turns.length) turns[turns.length - 1] = withLive(turns.at(-1)!, live)
-  const variants = detail.conversation.selectedBranchId ? variantsOf(detail.conversation) : new Map<number, Variants>()
+  // A streamed delta replaces only `detail.live`, so the stored turns and their versions are worked out once per snapshot.
+  const stored = useMemo(() => turnsOf(detail.messages), [detail.messages])
+  const turns: readonly ShownTurn[] = live && stored.length ? [...stored.slice(0, -1), withLive(stored.at(-1)!, live)] : stored
+  const variants = useMemo(() => detail.conversation.selectedBranchId ? variantsOf(detail.conversation) : new Map<number, Variants>(), [detail.conversation])
   const clock = useStepClock(live)
   const lastUser = detail.messages.findLast(message => message.role === 'user')?.id
   const toBottom = (smooth = false) => {
@@ -282,45 +330,13 @@ export function ChatMessages({ state, commands, t, children }: { state: Personal
       <div className={css.messageColumn} ref={column}>
         {children}
         {turns.map((turn, index) => {
-          const versions = variants.get(turn.index)
           const running = !!turn.live
-          const reply = turn.replies.at(-1)
-          const latest = index === last
           const thinkingNow = running && !!turn.live!.reasoning && !turn.live!.text && !turn.live!.tool
           const step = running && clock?.end !== undefined && turn.live!.reasoning ? clock.end - clock.start : undefined
           const thinkingMs = turn.thinkingMs === undefined && step === undefined ? undefined : (turn.thinkingMs ?? 0) + (step ?? 0)
           const since = thinkingNow && clock ? clock.start - (turn.thinkingMs ?? 0) : undefined
-          const approval = turn.live?.approval
-          const status = running && !approval && !turn.todos && !thinkingNow && !turn.live!.text ? turn.live!.tool ? t(toolStatus(turn.live!.tool)) : undefined : undefined
-          return <article key={turn.key} className={css.turn} data-latest={latest || undefined}>
-            {turn.user && <div className={css.userTurn}>
-              <Files ids={turn.user.attachmentIds} detail={detail} renderable={renderable} commands={commands} t={t} />
-              {editing?.id === turn.user.id ? <EditBox text={editing.text} busy={locked} t={t} onChange={text => { setEditing({ id: turn.user!.id, text }) }} onCancel={() => { setEditing(undefined) }} onSend={() => { void commands.branch(turn.user!.id, 'edit', editing.text).then(ok => { if (ok) setEditing(undefined) }) }} />
-                : turn.user.text && <UserBubble text={turn.user.text} time={turn.user.time} />}
-              {editing?.id !== turn.user.id && <div className={css.userActions}>
-                {versions && !versions.onReply && <VersionSwitch variants={versions} disabled={locked} commands={commands} t={t} />}
-                {turn.user.text && <CopyButton text={turn.user.text} t={t} />}
-                <ActionButton label={t('edit')} disabled={locked} onClick={() => { setEditing({ id: turn.user!.id, text: turn.user!.text }) }}><IconEditOutlineRegular size={18} /></ActionButton>
-              </div>}
-            </div>}
-            {(reply || running || turn.attachmentIds.length > 0) && <div className={css.replyTurn}>
-              {(turn.reasoning || thinkingMs !== undefined || thinkingNow) && <ThinkingRow reasoning={turn.reasoning} t={t} {...thinkingMs === undefined ? {} : { ms: thinkingMs }} {...since === undefined ? {} : { since }} />}
-              {turn.todos && <TodoCard todos={turn.todos} running={running} stopped={latest && stopped && !running} t={t} />}
-              {status && <p className={css.status}><TextShimmer active>{status}</TextShimmer></p>}
-              {approval && <ApprovalCard action={approval} busy={state.busy} commands={commands} t={t} />}
-              {running && !turn.text && !status && !approval && !thinkingNow && !turn.todos && <span className={css.pending} role="status" aria-label={t('loading')} />}
-              {turn.text && markdown(turn.text, running)}
-              <Files ids={turn.attachmentIds} detail={detail} renderable={renderable} working={running} commands={commands} t={t} />
-              <MemoryProposals turn={turn} memory={state.memory} busy={state.busy} commands={commands} t={t} />
-              <Sources turn={turn} memory={state.memory} commands={commands} t={t} />
-              {!running && reply && <div className={css.replyActions}>
-                {versions?.onReply && <VersionSwitch variants={versions} disabled={locked} commands={commands} t={t} />}
-                {turn.text && <CopyButton text={turn.text} t={t} />}
-                {turn.text && <ReadAloud text={turn.text} t={t} />}
-                {turn.user && <ActionButton label={t('regenerate')} disabled={locked} onClick={() => { void commands.branch(reply.id, 'regenerate') }}><IconRefreshOutlineRegular size={18} /></ActionButton>}
-              </div>}
-            </div>}
-          </article>
+          return <TurnView key={turn.key} turn={turn} latest={index === last} versions={variants.get(turn.index)} thinkingMs={thinkingMs} since={since} editing={turn.user && editing?.id === turn.user.id ? editing.text : undefined} setEditing={setEditing}
+            attachments={detail.attachments} renderable={renderable} locked={locked} busy={state.busy} stopped={index === last && stopped} memory={state.memory} commands={commands} t={t} />
         })}
         {detail.error && detail.error !== 'stopped' && <div className={css.turnError} role="status"><span>{detail.error === 'max-tokens' ? t('replyTruncated') : t('replyError', { reason: detail.error })}</span>{lastUser && <Button size="sm" variant="outline" disabled={locked} onClick={retry}>{t('retry')}</Button>}</div>}
       </div>

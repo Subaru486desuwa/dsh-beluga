@@ -1,6 +1,7 @@
 /** Chat's sidebar region, shown in place of the workspace browser while the Mode is Chat (ADR 0005). */
 import { useState } from 'react'
 import { IconCodeOutlineRegular, IconEditOutlineRegular, IconSearchOutlineRegular, IconSettingsOutlineRegular, IconSlidersTwoOutlineRegular, Menu, TextShimmer } from '@deepseek-ai/dsh-client-ui-primitives'
+import { shallowEqual } from '@deepseek-ai/dsh-client-store'
 import type { PropsRuntime, TranslateNS } from '@deepseek-ai/dsh-client-ui-slots'
 import type { ConversationSummary } from '../shared/types.ts'
 import type { NavigationProps } from './contract.ts'
@@ -34,7 +35,8 @@ function groupLabel(group: ChatGroup, t: T): string {
  * @returns the Chat sidebar region.
  */
 export function ChatNavigation({ wide, expandSidebar, usePersonal, useSeated, commands, useStore, setOrder, t }: NavigationProps) {
-  const state = usePersonal(value => value)
+  // Only what the list shows is selected, so a reply streaming into the open chat does not redraw the list.
+  const state = usePersonal(value => ({ busy: value.busy, query: value.query, status: value.status, results: value.results, memory: value.memory, openId: value.detail?.conversation.id }), shallowEqual)
   const seated = useSeated(value => value)
   const order = useStore(value => value.order)
   const [orderOpen, setOrderOpen] = useState(false)
@@ -42,7 +44,6 @@ export function ChatNavigation({ wide, expandSidebar, usePersonal, useSeated, co
     {!seated && <button type="button" className={css.navIcon} aria-label={t('newChat')} disabled={state.busy} onClick={() => { void commands.create(false) }}><IconEditOutlineRegular size={20} /></button>}
     <button type="button" className={css.navIcon} aria-label={t('search')} onClick={expandSidebar}><IconSearchOutlineRegular size={20} /></button>
   </div>
-  const open = state.detail?.conversation
   const candidates = pendingCandidates(state.memory)
   return <nav className={css.nav} aria-label={t('history')}>
     {!seated && <div className={css.navActions}>
@@ -61,7 +62,7 @@ export function ChatNavigation({ wide, expandSidebar, usePersonal, useSeated, co
           : state.results.length === 0 ? <p className={css.muted}>{t('noResults')}</p>
             : groupChats(state.results, order, new Date()).map(group => <section key={group.kind === 'month' ? `${group.year}-${group.month}` : group.kind} className={css.navGroup} aria-label={groupLabel(group, t)}>
               <h3 className={css.navGroupLabel}>{groupLabel(group, t)}</h3>
-              {group.items.map(item => <button key={item.id} type="button" className={css.navRow} data-activity={item.activity} aria-current={item.id === open?.id ? 'page' : undefined} disabled={state.busy} onClick={() => { void commands.open(item.id) }}>
+              {group.items.map(item => <button key={item.id} type="button" className={css.navRow} data-activity={item.activity} aria-current={item.id === state.openId ? 'page' : undefined} disabled={state.busy} onClick={() => { void commands.open(item.id) }}>
                 <span className={css.navTitle}><TextShimmer active={item.activity === 'running'}>{item.title || t('newChat')}</TextShimmer></span>
                 {item.archived && <span className={css.navTag}>{t('archived')}</span>}
                 {item.activity !== 'idle' && <span className={css.navMark} data-activity={item.activity} role="img" aria-label={t(ACTIVITY_LABEL[item.activity])} />}

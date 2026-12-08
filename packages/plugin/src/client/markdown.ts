@@ -21,6 +21,8 @@ export function speakable(text: string): string {
 
 /** Keep original Markdown offsets; only image nodes become explicit links. */
 export function withoutRemoteImages(text: string, label: string, streaming = false): string {
+  // Every image and image reference starts with `![`, so text without it is returned as it is, unparsed.
+  if (!text.includes('![')) return text
   // Match the public renderer: streaming uses GFM, settled text also parses math.
   const root = fromMarkdown(text, { extensions: [gfm(), ...(streaming ? [] : [math()])], mdastExtensions: [gfmFromMarkdown(), ...(streaming ? [] : [mathFromMarkdown()])] })
   const definitions = new Map<string, Definition>()
