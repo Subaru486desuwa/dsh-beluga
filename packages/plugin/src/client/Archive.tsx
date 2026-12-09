@@ -19,7 +19,9 @@ const exportTime = (node: ArchiveNode) => typeof node.time === 'number' ? node.t
  */
 export const ArchiveHistory = memo(function ArchiveHistory({ archive, conversation, commands, busy, t }: { archive: ArchiveView; conversation: Conversation; commands: PersonalCommands; busy: boolean; t: T }) {
   const [candidate, setCandidate] = useState<{ nodeId: string; text: string } | undefined>()
-  const original = useMemo(() => JSON.stringify(archive.original, null, 2), [archive.original])
+  // The original is seldom read and can be megabytes, so it is laid out as text only while its fold is open.
+  const [unfolded, setUnfolded] = useState(false)
+  const original = useMemo(() => unfolded ? JSON.stringify(archive.original, null, 2) : undefined, [unfolded, archive.original])
   const markdown = useMarkdown(t)
   const leaves = archive.nodes.filter(node => node.children.length === 0)
   const hiddenReasoning = archive.branchNodes.filter(node => node.reasoning).length
@@ -50,7 +52,7 @@ export const ArchiveHistory = memo(function ArchiveHistory({ archive, conversati
         {node.unsupportedContent && <p className={css.threadNote}>{t('unsupported')}</p>}
       </article>
     })}
-    <details className={css.original}><summary>{t('original')}</summary><pre>{original}</pre></details>
+    <details className={css.original} onToggle={event => { setUnfolded(event.currentTarget.open) }}><summary>{t('original')}</summary>{original !== undefined && <pre>{original}</pre>}</details>
     <Modal open={candidate !== undefined} title={t('remember')} closeLabel={t('cancel')} onClose={() => { if (!busy) setCandidate(undefined) }} footer={<>
       <Button disabled={busy} onClick={() => { setCandidate(undefined) }}>{t('cancel')}</Button><Button variant="primary" disabled={busy || !candidate?.text.trim()} onClick={() => { if (candidate) void commands.proposeMemory(candidate.text, 'fact', { kind: 'archive', revisionId: archive.revisionId, nodeId: candidate.nodeId }).then(ok => { if (ok) setCandidate(undefined) }) }}>{t('remember')}</Button>
     </>}><textarea className={css.textarea} aria-label={t('memoryText')} value={candidate?.text ?? ''} onChange={event => { if (candidate) setCandidate({ ...candidate, text: event.target.value }) }} /></Modal>

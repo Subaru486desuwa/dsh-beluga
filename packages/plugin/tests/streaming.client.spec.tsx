@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, expect, it, vi } from 'vitest'
 import { useRef, useSyncExternalStore } from 'react'
-import { act, cleanup, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { createSnapshotStore } from '@deepseek-ai/dsh-client-store'
 import { ChatMessages } from '../src/client/Chat.tsx'
 import { ChatNavigation } from '../src/client/Navigation.tsx'
@@ -58,9 +58,17 @@ it('keeps the chat list as drawn while a reply streams into the open chat, and d
   expect(drawn.titles).toEqual(['One', 'Two'])
   act(() => { store.set({ ...store.getSnapshot(), results: [chat('Three')] }) })
   expect(drawn.titles).toEqual(['One', 'Two', 'Three'])
+  // Of memory the list shows only how many candidates wait.
+  const memory = (...states: string[]) => ({ ...store.getSnapshot(), memory: { candidates: states.map(state => ({ state })) } }) as unknown as PersonalState
+  act(() => { store.set(memory('saved')) })
+  act(() => { store.set(memory('saved', 'dismissed')) })
+  expect(drawn.titles).toEqual(['One', 'Two', 'Three'])
+  act(() => { store.set(memory('saved', 'pending')) })
+  expect(drawn.titles).toEqual(['One', 'Two', 'Three', 'Three'])
+  expect(screen.getByLabelText('candidatesCount').textContent).toBe('1')
 })
 
-it('serializes the original of an imported chat once while a reply streams below it', () => {
+it('lays out the original of an imported chat only while its fold is open, and once while a reply streams below it', () => {
   const route = { provider: 'fixture', model: 'echo', name: 'Fixture', images: false }
   const original = { title: 'Imported', mapping: { answer: { message: 'Earlier answer' } } }
   const archive = { revisionId: 'revision', selectedNode: 'answer', nodes: [], branchNodes: [{ id: 'answer', parent: null, children: [], role: 'assistant', time: 1, text: 'Earlier answer', structural: false, reasoning: false, unsupportedContent: false }], original, warnings: [] }
@@ -68,11 +76,20 @@ it('serializes the original of an imported chat once while a reply streams below
   const state = { status: 'ready', results: [], query: '', settings: undefined, busy: false, imports: [], models: [route], selectedModel: route, web: false, detail: { conversation, archive, messages: [message('new', 'user', 'Carrying on')], attachments: [] } } as unknown as PersonalState
   const page = (value: PersonalState) => <PersonalPage {...{ usePersonal: ((select: (current: unknown) => unknown) => select(value)) as never, useStore: (() => null) as never, commands, t } as never} />
   const serialized = vi.spyOn(JSON, 'stringify')
+  const times = () => serialized.mock.calls.filter(call => call[0] === original).length
   try {
     const view = render(page(streaming(state, 'Sec')))
+    const fold = screen.getByText('original').closest('details')!
+    const toggle = (open: boolean) => { fold.open = open; fireEvent(fold, new Event('toggle')) }
+    expect(times()).toBe(0)
+    expect(fold.querySelector('pre')).toBeNull()
+    toggle(true)
+    expect(fold.querySelector('pre')?.textContent).toContain('"title": "Imported"')
     view.rerender(page(streaming(state, 'Second answer.')))
     expect(screen.getByText('Second answer.')).toBeTruthy()
     expect(screen.getByText('Earlier answer')).toBeTruthy()
-    expect(serialized.mock.calls.filter(call => call[0] === original)).toHaveLength(1)
+    expect(times()).toBe(1)
+    toggle(false)
+    expect(fold.querySelector('pre')).toBeNull()
   } finally { serialized.mockRestore() }
 })

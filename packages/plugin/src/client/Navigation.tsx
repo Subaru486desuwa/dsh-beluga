@@ -36,7 +36,7 @@ function groupLabel(group: ChatGroup, t: T): string {
  */
 export function ChatNavigation({ wide, expandSidebar, usePersonal, useSeated, commands, useStore, setOrder, t }: NavigationProps) {
   // Only what the list shows is selected, so a reply streaming into the open chat does not redraw the list.
-  const state = usePersonal(value => ({ busy: value.busy, query: value.query, status: value.status, results: value.results, memory: value.memory, openId: value.detail?.conversation.id }), shallowEqual)
+  const state = usePersonal(value => ({ busy: value.busy, query: value.query, status: value.status, results: value.results, candidates: pendingCandidates(value.memory), openId: value.detail?.conversation.id }), shallowEqual)
   const seated = useSeated(value => value)
   const order = useStore(value => value.order)
   const [orderOpen, setOrderOpen] = useState(false)
@@ -44,7 +44,6 @@ export function ChatNavigation({ wide, expandSidebar, usePersonal, useSeated, co
     {!seated && <button type="button" className={css.navIcon} aria-label={t('newChat')} disabled={state.busy} onClick={() => { void commands.create(false) }}><IconEditOutlineRegular size={20} /></button>}
     <button type="button" className={css.navIcon} aria-label={t('search')} onClick={expandSidebar}><IconSearchOutlineRegular size={20} /></button>
   </div>
-  const candidates = pendingCandidates(state.memory)
   return <nav className={css.nav} aria-label={t('history')}>
     {!seated && <div className={css.navActions}>
       <button type="button" className={css.navAction} disabled={state.busy} onClick={() => { void commands.create(false) }}><IconEditOutlineRegular size={18} /><span>{t('newChat')}</span></button>
@@ -70,7 +69,7 @@ export function ChatNavigation({ wide, expandSidebar, usePersonal, useSeated, co
             </section>)}
     </div>
     <div className={css.navFoot}>
-      <button type="button" className={css.navAction} disabled={state.busy} onClick={() => { void commands.openSettings('general') }}><IconSettingsOutlineRegular size={18} /><span>{t('settings')}</span>{candidates > 0 && <span className={css.settingsBadge} aria-label={t('candidatesCount', { count: candidates })}>{candidates}</span>}</button>
+      <button type="button" className={css.navAction} disabled={state.busy} onClick={() => { void commands.openSettings('general') }}><IconSettingsOutlineRegular size={18} /><span>{t('settings')}</span>{state.candidates > 0 && <span className={css.settingsBadge} aria-label={t('candidatesCount', { count: state.candidates })}>{state.candidates}</span>}</button>
     </div>
   </nav>
 }
