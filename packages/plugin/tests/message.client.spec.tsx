@@ -46,6 +46,29 @@ describe('inline code in a reply', () => {
       expect(control()).toBeTruthy()
     } finally { vi.useRealTimers() }
   })
+  it('names the piece an anchor while its control shows, gives the control that name, and takes the name back', () => {
+    vi.useFakeTimers()
+    try {
+      render(<Reply text={'Run `pnpm test` then `pnpm run build`.'} />)
+      const [first, second] = [screen.getByText('pnpm test'), screen.getByText('pnpm run build')]
+      const named = (code: HTMLElement) => code.style.getPropertyValue('anchor-name')
+      const control = () => screen.queryByRole('button', { name: 'copy' })?.parentElement
+      expect(named(first)).toBe('')
+      fireEvent.pointerOver(first)
+      expect(named(first)).toMatch(/^--personal-chat-[\w-]+$/u)
+      expect(control()!.style.getPropertyValue('--anchor')).toBe(named(first))
+      // The control is drawn outside the reply, so the shared name is all that ties it to the code.
+      expect(control()!.parentElement).toBe(document.body)
+      fireEvent.pointerOver(second)
+      expect(named(first)).toBe('')
+      expect(named(second)).toMatch(/^--personal-chat-[\w-]+$/u)
+      expect(control()!.style.getPropertyValue('--anchor')).toBe(named(second))
+      fireEvent.pointerOut(second, { relatedTarget: document.body })
+      act(() => { vi.advanceTimersByTime(1000) })
+      expect(control()).toBeUndefined()
+      expect(named(second)).toBe('')
+    } finally { vi.useRealTimers() }
+  })
   it('drops the control when the reply\'s text changes, so it never copies what the reply no longer shows', async () => {
     const { rerender } = render(<Reply text={'Use `old-command`.'} />)
     fireEvent.pointerOver(screen.getByText('old-command'), { pointerType: 'touch' })
