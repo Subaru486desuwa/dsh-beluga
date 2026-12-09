@@ -4,7 +4,8 @@
  * Instructions and the profile background never reach Work.
  */
 import type { Context } from '@deepseek-ai/cordis'
-import type { AgentRegistry } from '@deepseek-ai/dsh-agent'
+import type { Agent, AgentRegistry } from '@deepseek-ai/dsh-agent'
+import type { SessionHeader } from '@deepseek-ai/dsh-session'
 import type { ToolDefinition, ToolExecution } from '@deepseek-ai/dsh-tools'
 import { z } from 'zod'
 import type { Memory } from '../shared/types.ts'
@@ -54,15 +55,48 @@ export function memoryLookup(memories: readonly Memory[], summary: string, limit
 }
 
 /**
+ * Which live agents answer to another agent, as the running Harness tells it. Harness 0.2.1-rc.3
+ * keeps that in the agent registry (`roots`); from 0.2.2-rc.5 the subagent service does
+ * (`rootOf`, which throws for a delegated agent without a live owner), and a profile without that
+ * service has no delegated agents.
+ */
+export interface AgentOwnership {
+  readonly agents: Pick<AgentRegistry, 'list'> & { roots?(): readonly Agent[] }
+  readonly subagents?: { rootOf(agent: Agent): Agent } | undefined
+}
+
+/**
+ * A session counts as the person's own only when its header says nothing else: any origin, also
+ * one a later Harness adds, and any depth below the top make it delegated.
+ * @returns whether the header describes delegated work, such as a subagent's session.
+ */
+export function isDelegated(header: Pick<SessionHeader, 'origin' | 'delegationDepth'>): boolean {
+  return header.origin !== undefined || (header.delegationDepth ?? 0) !== 0
+}
+
+/** @returns whether `agent` is the live agent the person talks to in its session, by its header and by the running Harness. */
+function isMainAgent(agent: Agent, { agents, subagents }: AgentOwnership): boolean {
+  if (isDelegated(agent.session.header)) return false
+  if (agents.roots) return agents.roots().includes(agent)
+  if (!agents.list().includes(agent)) return false
+  if (!subagents) return true
+  try {
+    return subagents.rootOf(agent) === agent
+  } catch {
+    // The service vouches for no agent it throws on, whatever the reason.
+    return false
+  }
+}
+
+/**
  * Only the agent the person talks to in a Work session may read personal memory, and only by a
  * direct call: never a subagent, nor code the agent runs.
  * @returns the reason to refuse this call, or undefined to let it run.
  */
-export function lookupRefusal(execution: Readonly<ToolExecution>, agents: AgentRegistry): string | undefined {
+export function lookupRefusal(execution: Readonly<ToolExecution>, ownership: AgentOwnership): string | undefined {
   if (execution.name !== MEMORY_LOOKUP) return undefined
   if (execution.parent !== undefined) return 'Personal memory can only be looked up by a direct tool call, not from code.'
-  const agent = execution.agent
-  if (!agent || agent.session.header.origin === 'subagent' || !agents.list().includes(agent)) return 'Only the main agent of a Work session can look up personal memory.'
+  if (!execution.agent || !isMainAgent(execution.agent, ownership)) return 'Only the main agent of a Work session can look up personal memory.'
   return undefined
 }
 
@@ -95,14 +129,14 @@ export function memoryLookupTool(source: MemoryLookupSource, limit: number): Too
 
 /**
  * Keep Memory Lookup registered exactly while `on()` holds, for the lifetime of `ctx`.
- * @param ctx - a scope where `tools` and `agents` are injected.
+ * @param ctx - a scope where `tools` and `agents` are injected; the subagent service is read at each call, where the profile has one.
  * @param watch - subscribes to setting changes; returns the unsubscribe.
  */
 export function offerMemoryLookup(ctx: Context, source: MemoryLookupSource, limit: number, on: () => boolean, watch: (listener: () => void) => () => void): void {
   let offered: (() => Promise<void>) | undefined
   const sync = (): void => {
     if (on() && !offered) offered = ctx.effect(() => {
-      const unguard = ctx.tools.guard(execution => lookupRefusal(execution, ctx.agents))
+      const unguard = ctx.tools.guard(execution => lookupRefusal(execution, { agents: ctx.agents, subagents: ctx.get('subagents') }))
       const unregister = ctx.tools.register(memoryLookupTool(source, limit))
       return () => { unregister(); unguard() }
     }, 'personal-chat: Memory Lookup')
