@@ -4,9 +4,10 @@
  */
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { createPortal } from 'react-dom'
-import { IconChevronDownOutlineRegular, IconChevronRightOutlineRegular, IconRefreshOutlineRegular, Menu, MenuSurface, useAnchoredPosition, useDismissOnOutsidePointer, type MenuEntry, type MenuItem } from '@deepseek-ai/dsh-client-ui-primitives'
+import { IconChevronDownOutlineRegular, IconChevronRightOutlineRegular, IconRefreshOutlineRegular, Menu, MenuSurface, useDismissOnOutsidePointer, type MenuEntry, type MenuItem } from '@deepseek-ai/dsh-client-ui-primitives'
 import type { TranslateNS } from '@deepseek-ai/dsh-client-ui-slots'
 import { routeKey, sameRoute, type EffortChoice, type ModelChoice } from '../shared/models.ts'
+import { useAnchorStyle } from './anchor.ts'
 import type { PersonalChatKey } from './locales.ts'
 import type { PersonalCommands } from './contract.ts'
 import type { PersonalState } from './model.ts'
@@ -73,11 +74,9 @@ export function ModelPicker({ state, commands, imagesNeeded, disabled, t }: { st
   const root = useRef<HTMLSpanElement>(null)
   const chip = useRef<HTMLButtonElement>(null)
   const panel = useRef<HTMLDivElement>(null)
-  const position = useAnchoredPosition({ open: open === 'effort', anchorRef: root, panelRef: panel, side: 'top', align: 'end', gap: 8, margin: 16 })
+  const anchor = useAnchorStyle()
   useDismissOnOutsidePointer(root, open === 'effort', value => { if (!value) setOpen(undefined) }, panel)
-  // The panel stays hidden until it is first placed, and a hidden control cannot take focus.
-  const placed = position !== null
-  useEffect(() => { if (open === 'effort' && placed) panel.current?.querySelector<HTMLElement>('[data-modal-autofocus]')?.focus() }, [open, placed])
+  useEffect(() => { if (open === 'effort') panel.current?.querySelector<HTMLElement>('[data-modal-autofocus]')?.focus() }, [open])
   useEffect(() => { if (disabled) setOpen(undefined) }, [disabled])
   const choice = selectedChoice(state)
   if (!choice) return <span className={css.modelChip} data-empty="true">{t(state.modelsLoading ? 'loading' : 'noModels')}</span>
@@ -90,14 +89,14 @@ export function ModelPicker({ state, commands, imagesNeeded, disabled, t }: { st
     const blocked = imagesNeeded && !model.images
     return { id: routeKey(model), disabled: blocked, label: <span className={css.menuModel}><span>{shortName(model)}</span>{blocked && <small>{t('historyImages')}</small>}</span> }
   }, t)
-  return <span ref={root} className={css.modelPicker}>
+  return <span ref={root} className={css.modelPicker} style={anchor}>
     <Menu open={open === 'models'} onClose={() => { setOpen(undefined) }} portal side="top" align="end" autoFocus selection="check" selectedId={routeKey(choice)} items={items}
       onSelect={id => { const next = state.models.find(model => routeKey(model) === id); if (next) commands.chooseModel(next); setOpen(undefined) }}
       anchor={<button ref={chip} type="button" className={css.modelChip} aria-label={t('chooseModel') + ' · ' + name + (effort ? ' · ' + effortName(effort, t) : '')} aria-haspopup={efforts ? 'dialog' : 'menu'} aria-expanded={open !== undefined} disabled={disabled}
         onClick={() => { setOpen(value => value ? undefined : efforts ? 'effort' : 'models') }}>
         <span>{name}</span>{effort && <span className={css.modelChipEffort}>{effortName(effort, t)}</span>}<IconChevronDownOutlineRegular size={14} />
       </button>} />
-    {open === 'effort' && efforts && effort && createPortal(<MenuSurface ref={panel} role="dialog" aria-label={t('effortTitle')} className={css.effortPanel} style={position ?? { visibility: 'hidden' }}
+    {open === 'effort' && efforts && effort && createPortal(<MenuSurface ref={panel} role="dialog" aria-label={t('effortTitle')} className={css.effortPanel} style={anchor}
       onKeyDown={event => { if (event.key === 'Escape') { event.stopPropagation(); close() } }}>
       <div className={css.effortHead}>
         <strong className={css.effortValue}>{effortName(effort, t)}</strong>

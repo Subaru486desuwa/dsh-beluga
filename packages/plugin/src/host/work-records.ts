@@ -13,6 +13,7 @@ import { PersonalChatError } from './archive.ts'
 import { normalized } from './memory.ts'
 import type { Config } from './config.ts'
 import type { AppSettings } from './records.ts'
+import { isDelegated } from './work-memory.ts'
 import type { WorkReference, WorkSessionRef, WorkspaceRef } from '../shared/types.ts'
 
 /** The Harness services Work Records reads through; either is absent when the profile leaves it out. */
@@ -178,5 +179,5 @@ export class WorkRecords {
   }
 }
 
-/** Sessions the person started: subagent sessions stay out, as they do from Memory Lookup. */
-function topLevel(record: SessionRecord): boolean { return record.header.origin !== 'subagent' && record.header.cwd !== undefined }
+/** Sessions the person started in a workspace: delegated sessions stay out, as they do from Memory Lookup, and a session without a folder belongs to no workspace. */
+function topLevel(record: SessionRecord): boolean { return !isDelegated(record.header) && record.header.cwd !== undefined }

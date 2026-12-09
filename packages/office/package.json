@@ -40,13 +40,13 @@
     "pptxgenjs": "4.0.1"
   },
   "peerDependencies": {
-    "@deepseek-ai/cordis": "~4.0.5",
-    "@deepseek-ai/libreoffice-kit": "0.1.5",
+    "@deepseek-ai/cordis": ">=4.0.5 <4.2.0",
+    "@deepseek-ai/libreoffice-kit": ">=0.1.5 <0.3.0",
     "dsh-beluga": "0.1.0"
   },
   "devDependencies": {
-    "@deepseek-ai/cordis": "4.0.5",
-    "@deepseek-ai/libreoffice-kit": "0.1.5",
+    "@deepseek-ai/cordis": "4.1.0",
+    "@deepseek-ai/libreoffice-kit": "0.2.3",
     "dsh-beluga": "workspace:*"
   }
 }

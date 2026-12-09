@@ -1,5 +1,5 @@
 /** Imported history, kept exactly as exported and drawn like the messages that continue it. */
-import { useState } from 'react'
+import { memo, useMemo, useState } from 'react'
 import { Button, IconSparkleRegular, Modal, Tooltip } from '@deepseek-ai/dsh-client-ui-primitives'
 import type { ArchiveNode, ArchiveView, Conversation } from '../shared/types.ts'
 import type { TranslateNS } from '@deepseek-ai/dsh-client-ui-slots'
@@ -11,9 +11,17 @@ type T = TranslateNS<'personalChat'>
 /** Export times are seconds since the epoch. */
 const exportTime = (node: ArchiveNode) => typeof node.time === 'number' ? node.time * 1000 : undefined
 
-/** Render the selected parent chain, not a timestamp-flattened mapping. @param props - Host-resolved archive and exact selection callbacks. @returns the imported messages under one line of controls. */
-export function ArchiveHistory({ archive, conversation, commands, busy, t }: { archive: ArchiveView; conversation: Conversation; commands: PersonalCommands; busy: boolean; t: T }) {
+/**
+ * Render the selected parent chain, not a timestamp-flattened mapping. A reply streaming below changes none of
+ * these props, so the history, which can hold megabytes of original export, is not drawn again for each delta.
+ * @param props - Host-resolved archive and exact selection callbacks.
+ * @returns the imported messages under one line of controls.
+ */
+export const ArchiveHistory = memo(function ArchiveHistory({ archive, conversation, commands, busy, t }: { archive: ArchiveView; conversation: Conversation; commands: PersonalCommands; busy: boolean; t: T }) {
   const [candidate, setCandidate] = useState<{ nodeId: string; text: string } | undefined>()
+  // The original is seldom read and can be megabytes, so it is laid out as text only while its fold is open.
+  const [unfolded, setUnfolded] = useState(false)
+  const original = useMemo(() => unfolded ? JSON.stringify(archive.original, null, 2) : undefined, [unfolded, archive.original])
   const markdown = useMarkdown(t)
   const leaves = archive.nodes.filter(node => node.children.length === 0)
   const hiddenReasoning = archive.branchNodes.filter(node => node.reasoning).length
@@ -44,9 +52,9 @@ export function ArchiveHistory({ archive, conversation, commands, busy, t }: { a
         {node.unsupportedContent && <p className={css.threadNote}>{t('unsupported')}</p>}
       </article>
     })}
-    <details className={css.original}><summary>{t('original')}</summary><pre>{JSON.stringify(archive.original, null, 2)}</pre></details>
+    <details className={css.original} onToggle={event => { setUnfolded(event.currentTarget.open) }}><summary>{t('original')}</summary>{original !== undefined && <pre>{original}</pre>}</details>
     <Modal open={candidate !== undefined} title={t('remember')} closeLabel={t('cancel')} onClose={() => { if (!busy) setCandidate(undefined) }} footer={<>
       <Button disabled={busy} onClick={() => { setCandidate(undefined) }}>{t('cancel')}</Button><Button variant="primary" disabled={busy || !candidate?.text.trim()} onClick={() => { if (candidate) void commands.proposeMemory(candidate.text, 'fact', { kind: 'archive', revisionId: archive.revisionId, nodeId: candidate.nodeId }).then(ok => { if (ok) setCandidate(undefined) }) }}>{t('remember')}</Button>
     </>}><textarea className={css.textarea} aria-label={t('memoryText')} value={candidate?.text ?? ''} onChange={event => { if (candidate) setCandidate({ ...candidate, text: event.target.value }) }} /></Modal>
   </section>
-}
+})

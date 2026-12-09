@@ -10,7 +10,7 @@
     "pack": "pnpm --filter dsh-beluga pack --pack-destination dist && pnpm --filter dsh-beluga-office pack --pack-destination dist && pnpm --filter dsh-beluga-github pack --pack-destination dist"
   },
   "devDependencies": {
-    "@deepseek-ai/dsh-typert-generator": "0.2.1-rc.3",
+    "@deepseek-ai/dsh-typert-generator": "0.2.2-rc.5",
     "typescript": "6.0.3",
     "esbuild": "0.28.1",
     "vitest": "4.1.11",

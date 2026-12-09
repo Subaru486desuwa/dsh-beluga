@@ -1,8 +1,9 @@
 /** Pieces a new turn and an imported message draw the same way. */
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent, type ReactNode } from 'react'
+import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
-import { IconCheckOutlineRegular, IconCopyOutlineRegular, MarkdownText, MenuSurface, Tooltip, useAnchoredPosition, useDismissOnOutsidePointer, writeClipboard } from '@deepseek-ai/dsh-client-ui-primitives'
+import { IconCheckOutlineRegular, IconCopyOutlineRegular, MarkdownText, MenuSurface, Tooltip, useDismissOnOutsidePointer, writeClipboard, type MarkdownLabels } from '@deepseek-ai/dsh-client-ui-primitives'
 import type { TranslateNS } from '@deepseek-ai/dsh-client-ui-slots'
+import { useAnchorStyle } from './anchor.ts'
 import { withoutRemoteImages } from './markdown.ts'
 import css from './PersonalChat.module.css'
 
@@ -68,9 +69,15 @@ function inlineCode(target: EventTarget | null): HTMLElement | undefined {
 function InlineCodeCopy({ code, onEnter, onLeave, onClose, t }: { code: HTMLElement; onEnter: () => void; onLeave: (event: PointerEvent) => void; onClose: () => void; t: T }) {
   const anchor = useRef<HTMLElement | null>(code)
   const panel = useRef<HTMLDivElement>(null)
-  const position = useAnchoredPosition({ open: true, anchorRef: anchor, panelRef: panel, side: 'top', align: 'end', gap: 4, margin: 8 })
+  const style = useAnchorStyle()
+  const name = style['--anchor']
+  // The code is Markdown output, which carries no class of ours, so it is named an anchor directly while the control shows.
+  useLayoutEffect(() => {
+    code.style.setProperty('anchor-name', name)
+    return () => { code.style.removeProperty('anchor-name') }
+  }, [code, name])
   useDismissOnOutsidePointer(anchor, true, open => { if (!open) onClose() }, panel)
-  return createPortal(<MenuSurface ref={panel} compact className={css.inlineCopy} style={position ?? { visibility: 'hidden' }} onPointerEnter={onEnter} onPointerLeave={onLeave}>
+  return createPortal(<MenuSurface ref={panel} compact className={css.inlineCopy} style={style} onPointerEnter={onEnter} onPointerLeave={onLeave}>
     <CopyButton text={code.textContent ?? ''} t={t} />
   </MenuSurface>, document.body)
 }
@@ -80,7 +87,8 @@ function InlineCodeCopy({ code, onEnter, onLeave, onClose, t }: { code: HTMLElem
  * A touch keeps the control until the next press elsewhere or a change of `source`, the Markdown drawn. A streaming
  * reply offers none, since its last blocks are redrawn as text arrives.
  */
-function MarkdownBody({ source, streaming, t, children }: { source: string; streaming: boolean; t: T; children: ReactNode }) {
+const MarkdownBody = memo(function MarkdownBody({ source, streaming, labels, t }: { source: string; streaming: boolean; labels: MarkdownLabels; t: T }) {
+  const shown = useMemo(() => withoutRemoteImages(source, t('externalImage'), streaming), [source, streaming, t])
   // The control remounts for each piece, so it is placed from that piece. It reads the piece's text while
   // rendering, before new Markdown is committed, so new Markdown drops it in the same render.
   const [hovered, setHovered] = useState<{ readonly code: HTMLElement; readonly key: number }>()
@@ -106,13 +114,13 @@ function MarkdownBody({ source, streaming, t, children }: { source: string; stre
       const code = hovered?.code
       if (code && inlineCode(event.target) === code && !(event.relatedTarget instanceof Node && code.contains(event.relatedTarget))) leave(event)
     }}>
-    {children}
+    <MarkdownText text={shown} streaming={streaming} labels={labels} />
     {hovered && <InlineCodeCopy key={hovered.key} code={hovered.code} onEnter={cancel} onLeave={leave} onClose={() => { setHovered(undefined) }} t={t} />}
   </div>
-}
+})
 
 /** @returns a renderer for assistant Markdown with remote images shown as links and copyable inline code. */
 export function useMarkdown(t: T): (text: string, streaming?: boolean) => ReactNode {
   const labels = useMemo(() => ({ code: { copyLabel: t('copy'), copiedLabel: t('copied') }, footnotes: t('footnotes') }), [t])
-  return (text, streaming = false) => <MarkdownBody source={text} streaming={streaming} t={t}><MarkdownText text={withoutRemoteImages(text, t('externalImage'), streaming)} streaming={streaming} labels={labels} /></MarkdownBody>
+  return (text, streaming = false) => <MarkdownBody source={text} streaming={streaming} labels={labels} t={t} />
 }

@@ -18,6 +18,13 @@ describe('Markdown media policy', () => {
   })
 })
 
+it('returns text that holds no image marker as it is', () => {
+  // A character reference for `!` is text, so this stays a link.
+  const text = '# Title\n\n&#33;[link](https://example.invalid/a) and `code`\n'
+  expect(withoutRemoteImages(text, 'Image')).toBe(text)
+  expect(withoutRemoteImages(text, 'Image', true)).toBe(text)
+})
+
 it('blocks images inside incomplete math while streaming uses the GFM grammar', () => {
   const input = '$![secret](https://example.invalid/pixel)$'
   expect(withoutRemoteImages(input, 'image', true)).not.toContain('![')

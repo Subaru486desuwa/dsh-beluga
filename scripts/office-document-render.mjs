@@ -1,4 +1,10 @@
-/** Isolated visual QA for a generated, synthetic Word artifact; no daily profile changes. */
+/**
+ * Isolated visual QA for a generated, synthetic Word artifact; no daily profile changes.
+ * A record of the 2026-11-06 work, run on Harness 0.2.1-rc.3: it converts through the installed Harness's
+ * `officeToPdf` service, which 0.2.2-rc.5 no longer has (its Office service is `officeKit`). The Office
+ * extension uses neither: it renders through `@deepseek-ai/libreoffice-kit`, and Export PDF in a chat gives
+ * the PDF of a generated file.
+ */
 import { execFileSync } from 'node:child_process'
 import { createRequire } from 'node:module'
 import { writeFile, realpath, mkdir } from 'node:fs/promises'

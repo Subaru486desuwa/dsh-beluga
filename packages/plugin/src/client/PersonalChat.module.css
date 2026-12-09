@@ -46,14 +46,16 @@
 /* Conversation pane: ChatGPT's layout and motion on Harness colour tokens. */
 .detail { position: relative; }
 .srOnly { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
-.modelPicker { display: inline-flex; min-width: 0; }
+.modelPicker { display: inline-flex; min-width: 0; anchor-name: var(--anchor); }
 .modelChip { display: inline-flex; align-items: center; gap: 6px; min-width: 0; height: 36px; padding: 0 12px; border: 0; border-radius: 999px; background: var(--dsw-alias-interactive-bg-hover); color: var(--dsw-alias-label-primary); font: inherit; font-size: 14px; white-space: nowrap; cursor: pointer; }
 .modelChip > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .modelChip svg { flex: none; color: var(--dsw-alias-label-tertiary); }
 .modelChip:disabled { opacity: .5; cursor: default; }
 .modelChip[data-empty] { background: transparent; color: var(--dsw-alias-label-secondary); cursor: default; }
 .modelChipEffort { color: var(--dsw-alias-label-tertiary); }
-.effortPanel { position: fixed; z-index: 1100; box-sizing: border-box; width: min(320px, calc(100vw - 32px)); padding: 14px 16px 16px; }
+/* A panel above its anchor, their right edges level, `--gap` from the anchor and at least `--edge` from the page's edges. The insets leave the room it may take and safe alignment keeps it inside them; where it does not fit above the anchor it goes below. */
+.effortPanel, .inlineCopy { position: fixed; position-anchor: var(--anchor); position-try-fallbacks: flip-block; top: max(var(--edge), var(--dsh-frame-overlay-top, var(--edge))); left: var(--edge); right: max(var(--edge), anchor(right)); bottom: calc(anchor(top) + var(--gap)); align-self: safe end; justify-self: safe end; z-index: 1100; height: fit-content; margin: 0; }
+.effortPanel { --edge: 16px; --gap: 8px; box-sizing: border-box; width: min(320px, calc(100vw - 32px)); padding: 14px 16px 16px; }
 .effortHead { display: grid; grid-template-columns: 28px 1fr 28px; grid-template-areas: '. value reset' '. route .'; align-items: center; justify-items: center; row-gap: 2px; margin-bottom: 14px; }
 .effortValue { grid-area: value; color: var(--dsw-alias-state-business-primary); font-size: 16px; font-weight: 500; line-height: 24px; }
 .effortRoute { grid-area: route; display: inline-flex; align-items: center; gap: 2px; padding: 0 4px; border: 0; border-radius: var(--dsw-radius-xs); background: transparent; color: var(--dsw-alias-label-secondary); font: inherit; font-size: 14px; line-height: 20px; cursor: pointer; }
@@ -73,8 +75,14 @@
 .iconAction { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: var(--dsw-radius-sm); background: transparent; color: var(--dsw-alias-label-secondary); cursor: pointer; }
 .iconAction:disabled { opacity: .4; cursor: default; }
 .iconAction[aria-pressed='true'] { background: var(--dsw-alias-interactive-bg-hover); color: var(--dsw-alias-label-primary); }
-.inlineCopy { position: fixed; z-index: 1100; display: flex; padding: 2px; }
+/* The copy control leaves with its code when that scrolls out of sight. */
+.inlineCopy { --edge: 8px; --gap: 4px; position-visibility: anchors-visible; display: flex; width: fit-content; padding: 2px; }
 .inlineCopy .iconAction { width: 28px; height: 28px; }
+/* A browser without CSS anchor positioning cannot place either: the effort panel takes the middle of the page, and inline code is copied by selecting it. */
+@supports not (anchor-name: --a) {
+  .effortPanel { inset: 0; margin: auto; }
+  .inlineCopy { display: none; }
+}
 .pane { --chat-column: 768px; position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .pane[data-landing] { justify-content: center; padding-bottom: 10vh; }
 .landing { padding: 0 24px 28px; text-align: center; }

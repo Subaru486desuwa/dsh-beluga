@@ -97,7 +97,7 @@ DeepSeek Harness 为 **Work** 而生：Agent 会话绑定 workspace、工具和�
 
 ## 安装与卸载
 
-> **环境要求：** 未修改的 DeepSeek Harness `>=0.2.1-rc.3 <0.3.0`（已在 0.2.1-rc.3 和 0.2.2-alpha.2 构建上验证）、一个 **web** profile、Node.js 24.9+ 和 pnpm。
+> **环境要求：** 未修改的 DeepSeek Harness `>=0.2.1-rc.3 <0.3.0`（已在 0.2.1-rc.3、0.2.2-alpha.2 构建和 0.2.2-rc.5 上验证）、一个 **web** profile、Node.js 24.9+ 和 pnpm。
 
 > [!NOTE]
 > Beluga 0.1.0 是预发布版，尚未发布到 npm 或插件市场，需要从源码构建 tarball。

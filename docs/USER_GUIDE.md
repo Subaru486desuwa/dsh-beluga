@@ -20,7 +20,7 @@ The tarballs are written to `dist/`. Use those paths in the commands below.
 
 ## Install the built plugin
 
-Target: **unmodified DeepSeek Harness 0.2.1-rc.3 or a later 0.2 release** (`engines.dsh` is `>=0.2.1-rc.3 <0.3.0`; checked on 0.2.1-rc.3 and a 0.2.2-alpha.2 build), Node **24.9+**. This is a pre-release candidate; it has not been published to npm or a public market.
+Target: **unmodified DeepSeek Harness 0.2.1-rc.3 or a later 0.2 release** (`engines.dsh` is `>=0.2.1-rc.3 <0.3.0`; checked on 0.2.1-rc.3, a 0.2.2-alpha.2 build and 0.2.2-rc.5), Node **24.9+**. This is a pre-release candidate; it has not been published to npm or a public market.
 
 Install a built release tarball into your chosen **web** profile, then restart that profile:
 

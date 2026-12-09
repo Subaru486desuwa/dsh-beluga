@@ -138,8 +138,13 @@ describe('route and effort', () => {
   it('names the route and its effort, and moves the effort one stop at a time on a slider', () => {
     const chooseEffort = vi.fn()
     const { rerender } = render(picker({ models: [reasoning, vision], selectedModel: text }, { chooseEffort }))
-    fireEvent.click(screen.getByRole('button', { name: 'chooseModel · Echo · effortMedium' }))
+    const chip = screen.getByRole('button', { name: 'chooseModel · Echo · effortMedium' })
+    fireEvent.click(chip)
     const panel = screen.getByRole('dialog', { name: 'effortTitle' })
+    // The panel is drawn outside the composer, so it finds the chip by the anchor name the two share.
+    expect(panel.parentElement).toBe(document.body)
+    expect(panel.style.getPropertyValue('--anchor')).toMatch(/^--personal-chat-[\w-]+$/u)
+    expect(chip.closest<HTMLElement>('[style]')?.style.getPropertyValue('--anchor')).toBe(panel.style.getPropertyValue('--anchor'))
     const slider = within(panel).getByRole('slider', { name: 'effortTitle' }) as HTMLInputElement
     expect(document.activeElement).toBe(slider)
     expect(slider.getAttribute('aria-valuetext')).toBe('effortMedium')
