@@ -1,9 +1,10 @@
 /* Chat uses the existing app type and color system. */
 .page { display: flex; height: 100%; min-height: 0; color: var(--dsw-alias-label-primary); container: personal-chat / inline-size; }
 .detailHead { display: flex; align-items: center; gap: 12px; min-height: 36px; }
-.page h1, .page h2, .page h3 { margin: 0; font-weight: 500; }
-.page h1, .page h2 { font-size: 18px; line-height: 1.4; }
-.page h3 { font-size: 14px; }
+/* The page's own headings. `:where` keeps them below the Harness Markdown styles, which draw the headings inside a reply. */
+:where(.page) :is(h1, h2, h3) { margin: 0; font-weight: 500; }
+:where(.page) :is(h1, h2) { font-size: 18px; line-height: 1.4; }
+:where(.page) h3 { font-size: 14px; }
 .detail { min-width: 0; flex: 1; display: flex; flex-direction: column; }
 .detailHead { flex: none; gap: 4px; min-height: 36px; padding: 22px 12px 6px; }
 .detailHead h2 { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding-left: 8px; }
@@ -39,7 +40,8 @@
 :global([data-platform='darwin']) .detailHead { padding-top: calc(var(--dsh-frame-top-clearance) + 10px); }
 @media (pointer: coarse) { .search, .field, .textarea, .page select, .settings select { font-size: 16px; } }
 /* Modal's className sizes its card (380px, overflow hidden), as RiskConfirmation does; a content class would be clipped by it. */
-.previewDialog { width: min(920px, 100%); }
+/* Doubled, as on `.settingsDialog`: these classes share an element with the Harness Modal's own, and which of the two stylesheets comes later differs between Harness releases. */
+.previewDialog.previewDialog { width: min(920px, 100%); }
 .filePreview { display: flex; flex-direction: column; gap: 12px; max-height: 70vh; overflow: auto; }
 .filePreview img { display: block; box-sizing: border-box; max-width: 100%; height: auto; background: #fff; border: 1px solid var(--dsw-alias-border-l3); }
 
@@ -230,9 +232,10 @@
 .summaryNotice { margin: 0; color: var(--dsw-alias-label-secondary); font-size: 14px; line-height: 1.6; }
 .summaryEmpty { margin: 0; color: var(--dsw-alias-label-secondary); font-size: 16px; line-height: 28px; }
 .summaryText { font-size: 16px; line-height: 28px; overflow-wrap: anywhere; }
-.summaryText h2 { margin: 22px 0 4px; }
-.summaryText .markdown h2, .summaryText .markdown h3 { font-weight: 600; }
-.summaryText p { margin: 0 0 10px; }
+/* Two classes, so the summary's denser text wins over the Harness Markdown styles in either stylesheet order. */
+.summaryText .markdown h2 { margin: 22px 0 4px; font-size: 18px; line-height: 1.4; font-weight: 600; }
+.summaryText .markdown h3 { margin: 0 0 4px; font-size: 14px; font-weight: 600; }
+.summaryText .markdown p { margin: 0 0 10px; }
 .summaryText > .markdown > :first-child, .summaryText h2:first-child { margin-top: 0; }
 .summary .dive { margin: 4px 0 0; }
 .dive h3 { margin: 0 0 8px; font-size: 17px; line-height: 26px; font-weight: 600; }
@@ -314,7 +317,7 @@
 @media (prefers-reduced-motion: reduce) { .navMark[data-activity='running'] { animation-duration: 2.4s; } }
 
 /* Settings: the page list beside the open page. Modal's className sizes the card; its content scrolls inside. */
-.settingsDialog { width: min(860px, 100%); height: min(680px, 100%); padding: 0; gap: 0; }
+.settingsDialog.settingsDialog { width: min(860px, 100%); height: min(680px, 100%); padding: 0; gap: 0; }
 .settings { display: flex; flex: 1; min-height: 0; color: var(--dsw-alias-label-primary); font-size: 14px; line-height: 1.5; }
 .settings h2 { margin: 0; font-size: 18px; line-height: 1.4; font-weight: 500; }
 .settings h3 { margin: 0 0 4px; font-size: 14px; font-weight: 600; }
@@ -340,7 +343,7 @@
 .archivedRow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
 @media (hover: hover) { .settingsTab:hover, .settingsBack:hover { background: var(--dsw-alias-interactive-bg-hover); } .settingsRow:hover .settingsRowText > span { text-decoration: underline; } }
 @media (max-width: 640px) {
-  .settingsDialog { height: 100%; }
+  .settingsDialog.settingsDialog { height: 100%; }
   .settings { flex-direction: column; }
   .settingsNav { flex-direction: row; width: auto; padding: 12px 12px 8px; overflow-x: auto; border-right: 0; border-bottom: .5px solid var(--dsw-alias-border-l3); }
   .settings .settingsTitle { display: none; }
