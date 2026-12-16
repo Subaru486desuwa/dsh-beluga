@@ -97,7 +97,7 @@ DeepSeek Harness 为 **Work** 而生：Agent 会话绑定 workspace、工具和�
 
 ## 安装与卸载
 
-> **环境要求：** 未修改的 DeepSeek Harness `>=0.2.1-rc.3 <0.3.0`（已在 0.2.1-rc.3、0.2.2-alpha.2 构建和 0.2.2-rc.5 上验证）、一个 **web** profile、Node.js 24.9+ 和 pnpm。
+> **环境要求：** 未修改的 DeepSeek Harness `>=0.2.1-rc.3 <0.4.0`（已在 0.2.1-rc.3、0.2.2-alpha.2 构建、0.2.2-rc.5 和 0.3.0-rc.2 上验证）、一个 **web** profile、Node.js 24.9+（Harness 0.3 需要 24.22.3+）和 pnpm。
 
 > [!NOTE]
 > Beluga 0.1.0 是预发布版，尚未发布到 npm 或插件市场，需要从源码构建 tarball。
@@ -121,8 +121,8 @@ https://github.com/Subaru486desuwa/dsh-beluga
 Profile：web
 扩展：不安装（可改为：办公、GitHub，或两者）
 
-1. 检查环境：dsh --version 在 >=0.2.1-rc.3 <0.3.0 范围内，
-   node --version 不低于 24.9，pnpm 可用。不满足就停下来告诉我，
+1. 检查环境：dsh --version 在 >=0.2.1-rc.3 <0.4.0 范围内，
+   node --version 不低于 24.9（Harness 0.3 需要 24.22.3），pnpm 可用。不满足就停下来告诉我，
    不要自行升级或全局安装任何东西。
 2. 把仓库克隆到 ~/dsh-beluga；目录已存在时在其中 git pull。
    然后依次运行 pnpm install --frozen-lockfile、pnpm run build、pnpm run pack。

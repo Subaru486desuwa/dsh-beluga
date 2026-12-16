@@ -97,7 +97,7 @@ DeepSeek Harness is built for **Work**: agent sessions tied to a workspace, tool
 
 ## Install and uninstall
 
-> **Requirements:** unmodified DeepSeek Harness `>=0.2.1-rc.3 <0.3.0` (checked on 0.2.1-rc.3, a 0.2.2-alpha.2 build and 0.2.2-rc.5), a **web** profile, Node.js 24.9+ and pnpm.
+> **Requirements:** unmodified DeepSeek Harness `>=0.2.1-rc.3 <0.4.0` (checked on 0.2.1-rc.3, a 0.2.2-alpha.2 build, 0.2.2-rc.5 and 0.3.0-rc.2), a **web** profile, Node.js 24.9+ (24.22.3+ for Harness 0.3) and pnpm.
 
 > [!NOTE]
 > Beluga 0.1.0 is a pre-release. It is not yet published to npm or a plugin market, so you build the tarballs from source.
@@ -121,8 +121,8 @@ https://github.com/Subaru486desuwa/dsh-beluga
 Profile: web
 Extensions: none (or: Office, GitHub, or both)
 
-1. Check the environment: dsh --version is within >=0.2.1-rc.3 <0.3.0, node --version
-   is 24.9 or later, and pnpm is available. If not, stop and tell me; do not upgrade
+1. Check the environment: dsh --version is within >=0.2.1-rc.3 <0.4.0, node --version
+   is 24.9 or later (24.22.3 or later for Harness 0.3), and pnpm is available. If not, stop and tell me; do not upgrade
    or globally install anything yourself.
 2. Clone the repository into ~/dsh-beluga, or run git pull there if it exists. Then run
    pnpm install --frozen-lockfile, pnpm run build and pnpm run pack.
